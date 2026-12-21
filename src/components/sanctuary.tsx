@@ -4,6 +4,12 @@ import Image from 'next/image';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { X } from 'lucide-react';
 import { devis, type DeviInfo } from '@/lib/devis';
+import '@/styles/header.css';
+import '@/styles/hero.css';
+import '@/styles/sacred-stage.css';
+import '@/styles/lotus-halo.css';
+import '@/styles/shivling-water.css';
+import '@/styles/devi-modal.css';
 
 // Full 360° circle of all 16 Devis around P.P. Bhaiyaji & the Shivling.
 // Stage aspect ratio is ~1.12, so rx=38% and ry=42.5% creates a true geometric circle.
@@ -14,17 +20,50 @@ const ARCH_RY = 42.5;
 const STEP = (Math.PI * 2) / 16;
 const AUTO_SPEED = 0.065; // radians per second, gentle clockwise drift
 
+// Deterministic organic variation for natural, non-repetitive water movement on the Shivling
+const LING_DROPS = [
+  { left: 45, delay: 0.0, dur: 4.1, size: 4.0, drift: 'a' },
+  { left: 53, delay: 1.5, dur: 4.8, size: 3.4, drift: 'b' },
+  { left: 38, delay: 2.4, dur: 4.3, size: 4.4, drift: 'c' },
+  { left: 60, delay: 0.8, dur: 5.1, size: 3.2, drift: 'd' },
+  { left: 32, delay: 3.2, dur: 4.6, size: 3.8, drift: 'a' },
+  { left: 66, delay: 2.0, dur: 5.3, size: 3.1, drift: 'c' },
+  { left: 49, delay: 3.7, dur: 3.9, size: 4.2, drift: 'b' },
+  { left: 42, delay: 2.8, dur: 4.9, size: 3.5, drift: 'd' },
+  { left: 57, delay: 0.4, dur: 5.4, size: 3.6, drift: 'a' },
+  { left: 26, delay: 1.8, dur: 4.7, size: 3.0, drift: 'b' },
+] as const;
+
+const BASIN_DROPS = [
+  { left: 16, top: 44, size: 3.2, delay: 0.3, dur: 3.9 },
+  { left: 25, top: 64, size: 2.6, delay: 1.6, dur: 4.5 },
+  { left: 35, top: 76, size: 3.0, delay: 2.7, dur: 4.1 },
+  { left: 64, top: 74, size: 3.4, delay: 0.9, dur: 4.8 },
+  { left: 74, top: 58, size: 2.8, delay: 2.2, dur: 3.8 },
+  { left: 84, top: 42, size: 3.1, delay: 3.3, dur: 4.6 },
+  { left: 70, top: 28, size: 2.5, delay: 1.2, dur: 5.0 },
+  { left: 28, top: 26, size: 2.7, delay: 2.5, dur: 4.2 },
+] as const;
+
+const CHANNEL_BEADS = [
+  { delay: 0.0, dur: 3.8, y: 0, size: 3.6 },
+  { delay: 1.1, dur: 4.5, y: 1.5, size: 3.0 },
+  { delay: 2.2, dur: 4.0, y: -1, size: 3.8 },
+  { delay: 3.1, dur: 4.8, y: 1, size: 2.9 },
+] as const;
+
 export default function Sanctuary() {
   const [introDone, setIntroDone] = useState(false);
   const [selectedDevi, setSelectedDevi] = useState<DeviInfo | null>(null);
-  const [rotation, setRotation] = useState(0);
 
   const stageRef = useRef<HTMLElement>(null);
+  const deviRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const targetRef = useRef(0);
   const currentRef = useRef(0);
   const hoverPauseRef = useRef(false);
   const modalOpenRef = useRef(false);
   const reducedMotionRef = useRef(false);
+  const stageSizeRef = useRef({ w: 800, h: 714 });
   const dragRef = useRef<{
     id: number;
     startX: number;
@@ -38,23 +77,47 @@ export default function Sanctuary() {
     modalOpenRef.current = selectedDevi !== null;
   }, [selectedDevi]);
 
+  // Keep pixel stage dimensions synced so GPU translate3d positions are crisp and jitter-free
   useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+
+    const applyPositions = (rot: number) => {
+      const { w, h } = stageSizeRef.current;
+      const rxPx = (ARCH_RX / 100) * w;
+      const ryPx = (ARCH_RY / 100) * h;
+
+      for (let i = 0; i < devis.length; i++) {
+        const el = deviRefs.current[i];
+        if (!el) continue;
+        const rad = -Math.PI / 2 + i * STEP + rot;
+        const sinVal = Math.sin(rad);
+        const cosVal = Math.cos(rad);
+        const dx = cosVal * rxPx;
+        const dy = sinVal * ryPx;
+        const behindCenter = sinVal < -0.78 || sinVal > 0.65;
+
+        el.style.transform = `translate3d(calc(-50% + ${dx}px), calc(-50% + ${dy}px), 0)`;
+        el.classList.toggle('is-behind', behindCenter);
+      }
+    };
+
+    const measure = () => {
+      const rect = stage.getBoundingClientRect();
+      stageSizeRef.current = { w: rect.width, h: rect.height };
+      applyPositions(currentRef.current);
+    };
+
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(stage);
+
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
     reducedMotionRef.current = media.matches;
     const onMotionChange = () => { reducedMotionRef.current = media.matches; };
     media.addEventListener('change', onMotionChange);
 
     const introTimer = window.setTimeout(() => setIntroDone(true), media.matches ? 0 : 2500);
-
-    const stage = stageRef.current;
-    const onWheel = (event: WheelEvent) => {
-      if (event.ctrlKey || modalOpenRef.current) return;
-      event.preventDefault();
-      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-      const units = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? stage!.clientHeight : 1;
-      targetRef.current += Math.max(-180, Math.min(180, delta * units)) * 0.0028;
-    };
-    stage?.addEventListener('wheel', onWheel, { passive: false });
 
     let frame = 0;
     let lastTime = performance.now();
@@ -63,7 +126,6 @@ export default function Sanctuary() {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      // Gentle clockwise auto-rotation when idle (screen coords: increasing angle moves clockwise)
       if (
         !reducedMotionRef.current &&
         !hoverPauseRef.current &&
@@ -74,9 +136,9 @@ export default function Sanctuary() {
       }
 
       const diff = targetRef.current - currentRef.current;
-      if (Math.abs(diff) > 0.00005) {
+      if (Math.abs(diff) > 0.00001) {
         currentRef.current += reducedMotionRef.current ? diff : diff * 0.14;
-        setRotation(currentRef.current);
+        applyPositions(currentRef.current);
       }
 
       frame = requestAnimationFrame(animate);
@@ -87,7 +149,7 @@ export default function Sanctuary() {
     return () => {
       window.clearTimeout(introTimer);
       cancelAnimationFrame(frame);
-      stage?.removeEventListener('wheel', onWheel);
+      ro.disconnect();
       media.removeEventListener('change', onMotionChange);
     };
   }, []);
@@ -151,10 +213,26 @@ export default function Sanctuary() {
   return (
     <div id="home" className="page-shell">
       <header className="top-brand-bar" aria-label="Shiva Science">
-        <a className="brand" href="#home" aria-label="Shiva Science home">
-          <span className="brand-symbol" aria-hidden="true">ॐ</span>
-          <span className="brand-text">SHIVA <span>SCIENCE</span></span>
+        <a className="brand-logo-link" href="#home" aria-label="Shiva Science Home">
+          <Image
+            src="/resources/logo.png"
+            alt="Shiva Science Meditation"
+            width={150}
+            height={150}
+            className="official-header-logo"
+            preload
+          />
         </a>
+        <div className="header-actions">
+          <nav className="top-nav" aria-label="Main Navigation">
+            <a href="#home" className="top-nav-link is-active">Home</a>
+            <a href="#meditation" className="top-nav-link">Meditation</a>
+            <a href="#healing" className="top-nav-link">Healing</a>
+            <a href="#about" className="top-nav-link">About</a>
+            <a href="#contact" className="top-nav-link">Contact</a>
+          </nav>
+          <a href="#consultation" className="consult-btn">Consultation</a>
+        </div>
       </header>
 
       <main className={`hero-sanctuary${introDone ? ' intro-done' : ' intro-active'}`}>
@@ -211,14 +289,14 @@ export default function Sanctuary() {
           </div>
 
           <p className="guru-text">
-            P.P. Bhaiyaji brings the depth of ancient spiritual wisdom together
-            with contemporary understanding, making meditation, sadhana, and
-            healing accessible to all.
+            P.P. Bhaiyaji brings the depth of ancient spiritual wisdom with
+            contemporary understanding, making meditation, sadhana and healing
+            accessible to all.
           </p>
           <p className="guru-text">
-            Through practical guidance and lived experience at Shiva Science
-            Charitable Trust, he helps seekers awaken their inner potential and
-            live a more conscious, balanced, and fulfilling life.
+            Through practical guidance and lived experience, he helps seekers
+            awaken their inner potential and live a more conscious, fulfilling
+            life.
           </p>
 
           <blockquote className="guru-quote">
@@ -231,11 +309,11 @@ export default function Sanctuary() {
           </blockquote>
         </section>
 
-        {/* Right / Center Sacred Composition (scroll or drag to rotate; click any Devi for details) */}
+        {/* Right / Center Sacred Composition */}
         <section
           ref={stageRef}
           className="sacred-stage is-interactive"
-          aria-label="P.P. Bhaiyaji beneath the Shivling and sixteen Chandra Devis. Scroll or drag to rotate; click any Devi for details."
+          aria-label="P.P. Bhaiyaji beneath the Shivling and sixteen Chandra Devis. Drag or swipe to rotate; click any Devi for details."
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -319,6 +397,7 @@ export default function Sanctuary() {
 
               <g filter="url(#whiteEdgeGlow)">
                 <path
+                  className="petal-breathe petal-back-l"
                   d="M476 356 C392 316, 344 236, 356 144 C361 116, 376 96, 396 86 C428 112, 466 178, 492 346 Z"
                   fill="url(#wingFill)"
                   stroke="url(#petalEdgeWhite)"
@@ -326,6 +405,7 @@ export default function Sanctuary() {
                   opacity="0.58"
                 />
                 <path
+                  className="petal-breathe petal-back-r"
                   d="M524 356 C608 316, 656 236, 644 144 C639 116, 624 96, 604 86 C572 112, 534 178, 508 346 Z"
                   fill="url(#wingFill)"
                   stroke="url(#petalEdgeWhite)"
@@ -333,55 +413,67 @@ export default function Sanctuary() {
                   opacity="0.58"
                 />
                 <path
+                  className="petal-breathe petal-wing-l"
                   d="M312 372 C222 368, 152 342, 114 300 C102 287, 94 277, 86 270 C142 268, 222 288, 304 342 Z"
                   fill="url(#wingFill)"
                   stroke="url(#petalEdgeWhite)"
                   strokeWidth="2.1"
                 />
                 <path
+                  className="petal-breathe petal-wing-r"
                   d="M688 372 C778 368, 848 342, 886 300 C898 287, 906 277, 914 270 C858 268, 778 288, 696 342 Z"
                   fill="url(#wingFill)"
                   stroke="url(#petalEdgeWhite)"
                   strokeWidth="2.1"
                 />
-                <path
-                  d="M332 374 C248 348, 182 296, 154 226 C147 210, 141 198, 134 190 C196 196, 266 232, 338 308 C356 328, 366 350, 368 370 Z"
-                  fill="url(#petalLightFill)"
-                  stroke="url(#petalEdgeWhite)"
-                  strokeWidth="2.3"
-                />
-                <path
-                  d="M668 374 C752 348, 818 296, 846 226 C853 210, 859 198, 866 190 C804 196, 734 232, 662 308 C644 328, 634 350, 632 370 Z"
-                  fill="url(#petalLightFill)"
-                  stroke="url(#petalEdgeWhite)"
-                  strokeWidth="2.3"
-                />
-                <path
-                  d="M446 376 C348 358, 286 302, 268 214 C262 178, 266 146, 280 124 C284 118, 288 112, 290 106 C342 126, 408 182, 446 276 C462 316, 466 350, 462 374 Z"
-                  fill="url(#innerPetalFill)"
-                  stroke="url(#petalEdgeWhite)"
-                  strokeWidth="2.4"
-                />
-                <path
-                  d="M554 376 C652 358, 714 302, 732 214 C738 178, 734 146, 720 124 C716 118, 712 112, 710 106 C658 126, 592 182, 554 276 C538 316, 534 350, 538 374 Z"
-                  fill="url(#innerPetalFill)"
-                  stroke="url(#petalEdgeWhite)"
-                  strokeWidth="2.4"
-                />
-                <path d="M292 124 C328 192, 368 268, 412 354" stroke="#fffcf4" strokeWidth="1.2" opacity="0.46" />
-                <path d="M708 124 C672 192, 632 268, 588 354" stroke="#fffcf4" strokeWidth="1.2" opacity="0.46" />
-                <path d="M152 204 C216 248, 274 300, 326 358" stroke="#fffcf4" strokeWidth="1.1" opacity="0.38" />
-                <path d="M848 204 C784 248, 726 300, 674 358" stroke="#fffcf4" strokeWidth="1.1" opacity="0.38" />
+                <g className="petal-breathe petal-mid-l">
+                  <path
+                    d="M332 374 C248 348, 182 296, 154 226 C147 210, 141 198, 134 190 C196 196, 266 232, 338 308 C356 328, 366 350, 368 370 Z"
+                    fill="url(#petalLightFill)"
+                    stroke="url(#petalEdgeWhite)"
+                    strokeWidth="2.3"
+                  />
+                  <path d="M152 204 C216 248, 274 300, 326 358" stroke="#fffcf4" strokeWidth="1.1" opacity="0.38" />
+                </g>
+                <g className="petal-breathe petal-mid-r">
+                  <path
+                    d="M668 374 C752 348, 818 296, 846 226 C853 210, 859 198, 866 190 C804 196, 734 232, 662 308 C644 328, 634 350, 632 370 Z"
+                    fill="url(#petalLightFill)"
+                    stroke="url(#petalEdgeWhite)"
+                    strokeWidth="2.3"
+                  />
+                  <path d="M848 204 C784 248, 726 300, 674 358" stroke="#fffcf4" strokeWidth="1.1" opacity="0.38" />
+                </g>
+                <g className="petal-breathe petal-inner-l">
+                  <path
+                    d="M446 376 C348 358, 286 302, 268 214 C262 178, 266 146, 280 124 C284 118, 288 112, 290 106 C342 126, 408 182, 446 276 C462 316, 466 350, 462 374 Z"
+                    fill="url(#innerPetalFill)"
+                    stroke="url(#petalEdgeWhite)"
+                    strokeWidth="2.4"
+                  />
+                  <path d="M292 124 C328 192, 368 268, 412 354" stroke="#fffcf4" strokeWidth="1.2" opacity="0.46" />
+                </g>
+                <g className="petal-breathe petal-inner-r">
+                  <path
+                    d="M554 376 C652 358, 714 302, 732 214 C738 178, 734 146, 720 124 C716 118, 712 112, 710 106 C658 126, 592 182, 554 276 C538 316, 534 350, 538 374 Z"
+                    fill="url(#innerPetalFill)"
+                    stroke="url(#petalEdgeWhite)"
+                    strokeWidth="2.4"
+                  />
+                  <path d="M708 124 C672 192, 632 268, 588 354" stroke="#fffcf4" strokeWidth="1.2" opacity="0.46" />
+                </g>
               </g>
 
               <g filter="url(#whiteEdgeGlow)" opacity="0.52">
                 <path
+                  className="petal-breathe petal-ear-l"
                   d="M366 376 C332 328, 322 264, 344 218 C368 242, 396 292, 412 368 Z"
                   fill="url(#petalLightFill)"
                   stroke="#fffaf0"
                   strokeWidth="1.4"
                 />
                 <path
+                  className="petal-breathe petal-ear-r"
                   d="M634 376 C668 328, 678 264, 656 218 C632 242, 604 292, 588 368 Z"
                   fill="url(#petalLightFill)"
                   stroke="#fffaf0"
@@ -435,9 +527,10 @@ export default function Sanctuary() {
             </svg>
           </div>
 
-          {/* Sacred Shivling */}
+          {/* Sacred Shivling with Organic Water Dripping & Spreading */}
           <div className="stage-shivling">
             <div className="shivling-glow" aria-hidden="true" />
+            <div className="crown-rain" aria-hidden="true"><i /><i /><i /></div>
             <Image
               src="/resources/shiv_ling.png"
               alt="Sacred Shivling behind P.P. Bhaiyaji"
@@ -447,6 +540,53 @@ export default function Sanctuary() {
               preload
               draggable={false}
             />
+            <div className="ling-droplets" aria-hidden="true">
+              {LING_DROPS.map((drop, i) => (
+                <span
+                  key={i}
+                  className={`ling-drop drift-${drop.drift}`}
+                  style={{
+                    '--left': `${drop.left}%`,
+                    '--delay': `${drop.delay}s`,
+                    '--dur': `${drop.dur}s`,
+                    '--size': `${drop.size}px`,
+                  } as CSSProperties}
+                />
+              ))}
+            </div>
+            <div className="basin-water" aria-hidden="true">
+              <span className="basin-ripple r1" />
+              <span className="basin-ripple r2" />
+              <span className="basin-ripple r3" />
+              {BASIN_DROPS.map((drop, i) => (
+                <span
+                  key={i}
+                  className="basin-drop"
+                  style={{
+                    '--left': `${drop.left}%`,
+                    '--top': `${drop.top}%`,
+                    '--size': `${drop.size}px`,
+                    '--delay': `${drop.delay}s`,
+                    '--dur': `${drop.dur}s`,
+                  } as CSSProperties}
+                />
+              ))}
+            </div>
+            <div className="channel-droplets" aria-hidden="true">
+              {CHANNEL_BEADS.map((bead, i) => (
+                <span
+                  key={i}
+                  className="channel-bead"
+                  style={{
+                    '--delay': `${bead.delay}s`,
+                    '--dur': `${bead.dur}s`,
+                    '--y': `${bead.y}px`,
+                    '--size': `${bead.size}px`,
+                  } as CSSProperties}
+                />
+              ))}
+            </div>
+            <div className="spout-drops" aria-hidden="true"><i /><i /><i /></div>
           </div>
 
           {/* Full-Length Seated Portrait of P.P. Bhaiyaji */}
@@ -463,28 +603,21 @@ export default function Sanctuary() {
             />
           </div>
 
-          {/* Rotating 360° Circle of All 16 Chandra Devis */}
+          {/* GPU-Accelerated Rotating 360° Circle of All 16 Chandra Devis */}
           {devis.map((devi, index) => {
-            const rad = -Math.PI / 2 + index * STEP + rotation;
+            const rad = -Math.PI / 2 + index * STEP;
             const sinVal = Math.sin(rad);
             const behindCenter = sinVal < -0.78 || sinVal > 0.65;
-            const x = ARCH_CX + Math.cos(rad) * ARCH_RX;
-            const y = ARCH_CY + sinVal * ARCH_RY;
-            const entryX = Math.cos(rad) * 140;
-            const entryY = sinVal * 120;
             const delay = 0.72 + (index % 8) * 0.055;
             const isSelected = selectedDevi?.number === devi.number;
 
             return (
               <button
                 key={devi.number}
+                ref={el => { deviRefs.current[index] = el; }}
                 type="button"
                 className={`arch-devi${behindCenter ? ' is-behind' : ''}${isSelected ? ' is-active' : ''}`}
                 style={{
-                  '--x': `${x.toFixed(2)}%`,
-                  '--y': `${y.toFixed(2)}%`,
-                  '--entry-x': `${entryX.toFixed(1)}px`,
-                  '--entry-y': `${entryY.toFixed(1)}px`,
                   '--entry-delay': `${delay.toFixed(2)}s`,
                 } as CSSProperties}
                 aria-label={`${devi.name} (${devi.hindiName}) — view details`}
@@ -496,15 +629,22 @@ export default function Sanctuary() {
                   setSelectedDevi(devi);
                 }}
               >
-                <span className="arch-devi-halo" aria-hidden="true" />
-                <Image
-                  src={devi.image}
-                  alt={devi.name}
-                  width={1199}
-                  height={1312}
-                  sizes="(max-width: 640px) 36px, (max-width: 1024px) 48px, 56px"
-                  draggable={false}
-                />
+                <span className="arch-devi-inner">
+                  <span className="arch-devi-halo" aria-hidden="true" />
+                  <Image
+                    src={devi.image}
+                    alt={devi.name}
+                    width={1199}
+                    height={1312}
+                    sizes="(max-width: 640px) 36px, (max-width: 1024px) 48px, 56px"
+                    draggable={false}
+                  />
+                </span>
+                <span className="arch-devi-tooltip" aria-hidden="true">
+                  <strong>{devi.hindiName}</strong>
+                  <i>&middot;</i>
+                  <span>{devi.name}</span>
+                </span>
               </button>
             );
           })}

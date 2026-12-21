@@ -1,0 +1,130 @@
+/* Luminous golden-white lotus halo behind P.P. Bhaiyaji & petal breathing */
+.lotus-halo {
+  position: absolute;
+  left: 50%;
+  top: 31%;
+  width: 64%;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  pointer-events: none;
+}
+
+.lotus-halo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.petal-breathe {
+  transform-box: view-box;
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+  will-change: transform;
+}
+
+.petal-back-l {
+  transform-origin: 486px 350px;
+  animation: petal-open-a 8.7s -1.4s infinite ease-in-out;
+}
+.petal-back-r {
+  transform-origin: 514px 350px;
+  animation: petal-open-b 9.3s -3.2s infinite ease-in-out;
+}
+.petal-wing-l {
+  transform-origin: 310px 368px;
+  animation: petal-open-c 6.9s -0.8s infinite ease-in-out;
+}
+.petal-wing-r {
+  transform-origin: 690px 368px;
+  animation: petal-open-d 8.1s -2.5s infinite ease-in-out;
+}
+.petal-mid-l {
+  transform-origin: 348px 370px;
+  animation: petal-open-e 7.4s -4.1s infinite ease-in-out;
+}
+.petal-mid-r {
+  transform-origin: 652px 370px;
+  animation: petal-open-f 6.6s -1.9s infinite ease-in-out;
+}
+.petal-inner-l {
+  transform-origin: 454px 372px;
+  animation: petal-open-g 8.4s -2.8s infinite ease-in-out;
+}
+.petal-inner-r {
+  transform-origin: 546px 372px;
+  animation: petal-open-h 7.1s -0.5s infinite ease-in-out;
+}
+.petal-ear-l {
+  transform-origin: 392px 372px;
+  animation: petal-open-i 6.2s -3.6s infinite ease-in-out;
+}
+.petal-ear-r {
+  transform-origin: 608px 372px;
+  animation: petal-open-j 7.8s -1.2s infinite ease-in-out;
+}
+
+.intro-active .lotus-halo {
+  animation: halo-bloom 1.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+
+@keyframes halo-bloom {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.45);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes petal-open-a {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  38% { transform: rotate(-2.8deg) scale(1.022); }
+  71% { transform: rotate(1.1deg) scale(0.992); }
+}
+@keyframes petal-open-b {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  44% { transform: rotate(3.4deg) scale(1.028); }
+  76% { transform: rotate(-0.9deg) scale(0.988); }
+}
+@keyframes petal-open-c {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  33% { transform: rotate(-4.1deg) scale(1.032); }
+  68% { transform: rotate(1.4deg) scale(0.99); }
+}
+@keyframes petal-open-d {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  47% { transform: rotate(3.6deg) scale(1.026); }
+  80% { transform: rotate(-1.2deg) scale(0.994); }
+}
+@keyframes petal-open-e {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  36% { transform: rotate(-3.2deg) scale(1.028); }
+  72% { transform: rotate(0.9deg) scale(0.992); }
+}
+@keyframes petal-open-f {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  41% { transform: rotate(2.7deg) scale(1.02); }
+  74% { transform: rotate(-1.3deg) scale(0.99); }
+}
+@keyframes petal-open-g {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  39% { transform: rotate(-2.3deg) scale(1.024); }
+  73% { transform: rotate(1.0deg) scale(0.995); }
+}
+@keyframes petal-open-h {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  46% { transform: rotate(3.1deg) scale(1.03); }
+  78% { transform: rotate(-0.8deg) scale(0.991); }
+}
+@keyframes petal-open-i {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  34% { transform: rotate(-2.6deg) scale(1.022); }
+  69% { transform: rotate(1.1deg) scale(0.99); }
+}
+@keyframes petal-open-j {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  42% { transform: rotate(2.9deg) scale(1.025); }
+  75% { transform: rotate(-1.0deg) scale(0.992); }
+}
