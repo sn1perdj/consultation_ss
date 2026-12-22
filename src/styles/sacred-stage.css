@@ -228,17 +228,35 @@
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 767px) {
   .sacred-stage {
-    aspect-ratio: 0.96 / 1;
+    max-width: 420px;
+    aspect-ratio: 1 / 1;
+    margin-top: 8px;
   }
 
-  .arch-devi {
-    width: 34px;
+  .mandala-floor {
+    width: 74%;
+    bottom: 2%;
   }
 
   .bhaiyaji-wrap {
     width: 46%;
-    bottom: 7%;
+    bottom: 3.5%;
+  }
+
+  .arch-devi {
+    width: clamp(36px, 10.2vw, 44px);
+    top: 48%;
+  }
+
+  .arch-devi-tooltip {
+    display: none;
+  }
+
+  .arch-devi:hover .arch-devi-inner,
+  .arch-devi:focus-visible .arch-devi-inner,
+  .arch-devi.is-active .arch-devi-inner {
+    transform: translateY(-2px) scale(1.12);
   }
 }

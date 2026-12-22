@@ -117,12 +117,10 @@
   left: -70%;
   width: 46%;
   height: 140%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 252, 238, 0.45) 50%,
-    transparent 100%
-  );
+  background: linear-gradient(90deg,
+      transparent 0%,
+      rgba(255, 252, 238, 0.45) 50%,
+      transparent 100%);
   transform: skewX(-22deg);
   transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
@@ -141,6 +139,11 @@
 
 .consult-btn:active {
   transform: translateY(0);
+}
+
+/* Mobile hamburger button & slide-over navigation drawer (hidden on desktop) */
+.mobile-menu-btn {
+  display: none;
 }
 
 @media (max-width: 900px) {
@@ -178,33 +181,149 @@
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 767px) {
   .top-brand-bar {
+    flex-wrap: nowrap;
     padding: 12px 16px 6px;
     gap: 10px;
   }
 
   .official-header-logo {
-    width: 52px;
-    height: 52px;
+    width: 48px;
+    height: 48px;
   }
 
   .header-actions {
-    gap: 8px;
+    width: auto;
+    justify-content: flex-end;
+    gap: 10px;
   }
 
   .top-nav {
-    max-width: 100%;
-    padding: 4px 6px;
-  }
-
-  .top-nav-link {
-    padding: 6px 10px;
-    font-size: 12px;
+    display: none;
   }
 
   .consult-btn {
-    padding: 8px 13px;
-    font-size: 12px;
+    padding: 9px 16px;
+    font-size: 13.5px;
+  }
+
+  .mobile-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--gold-border);
+    background: rgba(255, 252, 246, 0.88);
+    color: var(--text);
+    box-shadow: 0 3px 12px rgba(126, 92, 34, 0.08);
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    flex-shrink: 0;
+  }
+
+  .mobile-menu-btn:hover,
+  .mobile-menu-btn:active {
+    background: #fffdf8;
+    border-color: var(--gold);
+    transform: scale(1.03);
+  }
+
+  .mobile-nav-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(34, 26, 18, 0.34);
+    backdrop-filter: blur(4px);
+    z-index: 90;
+    display: flex;
+    justify-content: flex-end;
+    animation: fade-in-slow 0.2s ease-out both;
+  }
+
+  .mobile-nav-drawer {
+    width: min(290px, 82vw);
+    height: 100%;
+    padding: 20px 20px 28px;
+    background: radial-gradient(ellipse at 50% 0%, #fffdf8 0%, #faf3e8 100%);
+    border-left: 1px solid var(--gold-border);
+    box-shadow: -12px 0 40px rgba(48, 34, 14, 0.16);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    animation: mobile-drawer-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @keyframes mobile-drawer-in {
+    from {
+      transform: translateX(100%);
+    }
+
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  .mobile-nav-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 14px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid rgba(181, 136, 53, 0.22);
+  }
+
+  .mobile-nav-title {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: 0.4px;
+  }
+
+  .mobile-nav-close {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--gold-border);
+    background: rgba(255, 255, 255, 0.86);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mobile-nav-link {
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text-muted);
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  .mobile-nav-link:hover,
+  .mobile-nav-link.is-active {
+    background: rgba(215, 182, 112, 0.16);
+    color: var(--text);
+  }
+
+  .mobile-nav-link.is-active {
+    box-shadow: inset 3px 0 0 var(--gold);
+  }
+
+  .mobile-nav-consult {
+    margin-top: 16px;
+    padding: 13px 18px;
+    border-radius: 999px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0.4px;
+    color: #fffdf8;
+    background: linear-gradient(135deg, #a87523 0%, #cf9e42 46%, #b27f2a 100%);
+    border: 1px solid rgba(255, 238, 194, 0.55);
+    box-shadow: 0 6px 18px rgba(168, 117, 35, 0.28);
   }
 }

@@ -117,3 +117,17 @@
   line-height: 1.65;
   color: var(--text-muted);
 }
+
+@media (max-width: 767px) {
+  .devi-modal-kicker {
+    font-size: 12px;
+  }
+
+  .devi-modal-title {
+    font-size: 28px;
+  }
+
+  .devi-modal-essence {
+    font-size: 14px;
+  }
+}

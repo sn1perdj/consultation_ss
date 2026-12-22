@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { devis, type DeviInfo } from '@/lib/devis';
 import '@/styles/header.css';
 import '@/styles/hero.css';
@@ -19,6 +19,13 @@ const ARCH_RX = 38;
 const ARCH_RY = 42.5;
 const STEP = (Math.PI * 2) / 16;
 const AUTO_SPEED = 0.065; // radians per second, gentle clockwise drift
+
+// Full 360° circle on mobile too — calibrated for the 1:1 mobile stage so it stays a true geometric circle
+// with clean clearance around the Shivling, P.P. Bhaiyaji, and screen edges.
+const MOBILE_ARCH_CX = 50;
+const MOBILE_ARCH_CY = 48;
+const MOBILE_ARCH_RX = 42.5;
+const MOBILE_ARCH_RY = 43;
 
 // Deterministic organic variation for natural, non-repetitive water movement on the Shivling
 const LING_DROPS = [
@@ -55,6 +62,7 @@ const CHANNEL_BEADS = [
 export default function Sanctuary() {
   const [introDone, setIntroDone] = useState(false);
   const [selectedDevi, setSelectedDevi] = useState<DeviInfo | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const stageRef = useRef<HTMLElement>(null);
   const deviRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -63,6 +71,7 @@ export default function Sanctuary() {
   const hoverPauseRef = useRef(false);
   const modalOpenRef = useRef(false);
   const reducedMotionRef = useRef(false);
+  const isMobileRef = useRef(false);
   const stageSizeRef = useRef({ w: 800, h: 714 });
   const dragRef = useRef<{
     id: number;
@@ -84,8 +93,11 @@ export default function Sanctuary() {
 
     const applyPositions = (rot: number) => {
       const { w, h } = stageSizeRef.current;
-      const rxPx = (ARCH_RX / 100) * w;
-      const ryPx = (ARCH_RY / 100) * h;
+      const mobile = isMobileRef.current;
+      const cx = mobile ? MOBILE_ARCH_CX : ARCH_CX;
+      const cy = mobile ? MOBILE_ARCH_CY : ARCH_CY;
+      const rxPx = ((mobile ? MOBILE_ARCH_RX : ARCH_RX) / 100) * w;
+      const ryPx = ((mobile ? MOBILE_ARCH_RY : ARCH_RY) / 100) * h;
 
       for (let i = 0; i < devis.length; i++) {
         const el = deviRefs.current[i];
@@ -95,12 +107,25 @@ export default function Sanctuary() {
         const cosVal = Math.cos(rad);
         const dx = cosVal * rxPx;
         const dy = sinVal * ryPx;
-        const behindCenter = sinVal < -0.78 || sinVal > 0.65;
+        const behindCenter = mobile
+          ? sinVal < -0.74 || sinVal > 0.62
+          : sinVal < -0.78 || sinVal > 0.65;
 
+        el.style.left = mobile ? `${cx}%` : '';
+        el.style.top = mobile ? `${cy}%` : '';
         el.style.transform = `translate3d(calc(-50% + ${dx}px), calc(-50% + ${dy}px), 0)`;
         el.classList.toggle('is-behind', behindCenter);
       }
     };
+
+    const mobileQuery = window.matchMedia('(max-width: 767px)');
+    isMobileRef.current = mobileQuery.matches;
+    const onMobileChange = () => {
+      isMobileRef.current = mobileQuery.matches;
+      if (!isMobileRef.current) setMobileMenuOpen(false);
+      measure();
+    };
+    mobileQuery.addEventListener('change', onMobileChange);
 
     const measure = () => {
       const rect = stage.getBoundingClientRect();
@@ -151,23 +176,29 @@ export default function Sanctuary() {
       cancelAnimationFrame(frame);
       ro.disconnect();
       media.removeEventListener('change', onMotionChange);
+      mobileQuery.removeEventListener('change', onMobileChange);
     };
   }, []);
 
   useEffect(() => {
-    if (!selectedDevi) return;
+    if (!selectedDevi && !mobileMenuOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSelectedDevi(null);
+      if (event.key === 'Escape') {
+        setSelectedDevi(null);
+        setMobileMenuOpen(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedDevi]);
+  }, [selectedDevi, mobileMenuOpen]);
 
   function pointerAngle(clientX: number, clientY: number): number {
     const rect = stageRef.current?.getBoundingClientRect();
     if (!rect) return 0;
-    const cx = rect.left + rect.width * (ARCH_CX / 100);
-    const cy = rect.top + rect.height * (ARCH_CY / 100);
+    const cxPct = isMobileRef.current ? MOBILE_ARCH_CX : ARCH_CX;
+    const cyPct = isMobileRef.current ? MOBILE_ARCH_CY : ARCH_CY;
+    const cx = rect.left + rect.width * (cxPct / 100);
+    const cy = rect.top + rect.height * (cyPct / 100);
     return Math.atan2(clientY - cy, clientX - cx);
   }
 
@@ -232,8 +263,50 @@ export default function Sanctuary() {
             <a href="#contact" className="top-nav-link">Contact</a>
           </nav>
           <a href="#consultation" className="consult-btn">Consultation</a>
+          <button
+            type="button"
+            className="mobile-menu-btn"
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-nav-drawer"
+            onClick={() => setMobileMenuOpen(open => !open)}
+          >
+            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
         </div>
       </header>
+
+      {mobileMenuOpen && (
+        <div
+          className="mobile-nav-backdrop"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <nav
+            id="mobile-nav-drawer"
+            className="mobile-nav-drawer"
+            aria-label="Mobile Navigation"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="mobile-nav-header">
+              <span className="mobile-nav-title">Menu</span>
+              <button
+                type="button"
+                className="mobile-nav-close"
+                aria-label="Close navigation menu"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <a href="#home" className="mobile-nav-link is-active" onClick={() => setMobileMenuOpen(false)}>Home</a>
+            <a href="#meditation" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Meditation</a>
+            <a href="#healing" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Healing</a>
+            <a href="#about" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>About</a>
+            <a href="#contact" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Contact</a>
+            <a href="#consultation" className="mobile-nav-consult" onClick={() => setMobileMenuOpen(false)}>Book Consultation</a>
+          </nav>
+        </div>
+      )}
 
       <main className={`hero-sanctuary${introDone ? ' intro-done' : ' intro-active'}`}>
         {/* Left Editorial Column */}
@@ -298,6 +371,38 @@ export default function Sanctuary() {
             awaken their inner potential and live a more conscious, fulfilling
             life.
           </p>
+
+          {/* Mobile-only 3 Practice Pillars */}
+          <div className="mobile-pillars" aria-label="Core practices">
+            <span className="mobile-pillar">
+              <svg viewBox="0 0 28 20" width="22" height="16" fill="none" aria-hidden="true">
+                <path d="M14 2.5C11.4 6.5 11 11.4 14 16C17 11.4 16.6 6.5 14 2.5Z" stroke="#b8862d" strokeWidth="1.35" strokeLinejoin="round" />
+                <path d="M12.6 15.8C8.6 14.2 6.8 10.6 7.4 6.6C10.2 8.2 12.1 11.5 12.6 15.8Z" stroke="#b8862d" strokeWidth="1.35" strokeLinejoin="round" />
+                <path d="M15.4 15.8C19.4 14.2 21.2 10.6 20.6 6.6C17.8 8.2 15.9 11.5 15.4 15.8Z" stroke="#b8862d" strokeWidth="1.35" strokeLinejoin="round" />
+                <path d="M11.6 16.5C7 16.6 3.8 14.6 2.5 11.2C6 11.4 9.1 13.4 11.6 16.5Z" stroke="#b8862d" strokeWidth="1.25" strokeLinejoin="round" />
+                <path d="M16.4 16.5C21 16.6 24.2 14.6 25.5 11.2C22 11.4 18.9 13.4 16.4 16.5Z" stroke="#b8862d" strokeWidth="1.25" strokeLinejoin="round" />
+              </svg>
+              <span>Meditation</span>
+            </span>
+            <span className="mobile-pillar-sep" aria-hidden="true" />
+            <span className="mobile-pillar">
+              <svg viewBox="0 0 22 22" width="17" height="17" fill="none" aria-hidden="true">
+                <path d="M11 2V20" stroke="#b8862d" strokeWidth="1.45" strokeLinecap="round" />
+                <path d="M11 2L9.2 5.4H12.8L11 2Z" fill="#b8862d" />
+                <path d="M5.5 5.2C4.8 8.4 6.2 11.2 11 11.8C15.8 11.2 17.2 8.4 16.5 5.2" stroke="#b8862d" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M8.5 15.6H13.5" stroke="#b8862d" strokeWidth="1.25" strokeLinecap="round" />
+              </svg>
+              <span>Sadhana</span>
+            </span>
+            <span className="mobile-pillar-sep" aria-hidden="true" />
+            <span className="mobile-pillar">
+              <svg viewBox="0 0 24 22" width="19" height="17" fill="none" aria-hidden="true">
+                <path d="M12 18.6C12 18.6 3.5 13.6 3.5 7.9C3.5 5 5.7 3 8.2 3C9.9 3 11.3 3.9 12 5.2C12.7 3.9 14.1 3 15.8 3C18.3 3 20.5 5 20.5 7.9C20.5 13.6 12 18.6 12 18.6Z" stroke="#b8862d" strokeWidth="1.35" strokeLinejoin="round" />
+                <path d="M7.6 12.2C9.5 10.6 12 9.2 12 6.8C12 9.2 14.5 10.6 16.4 12.2" stroke="#b8862d" strokeWidth="1.2" strokeLinecap="round" />
+              </svg>
+              <span>Healing</span>
+            </span>
+          </div>
 
           <blockquote className="guru-quote">
             <span className="quote-mark" aria-hidden="true">&ldquo;</span>
@@ -649,6 +754,19 @@ export default function Sanctuary() {
             );
           })}
         </section>
+
+        {/* Mobile-only Framed Quote Card below the Sacred Stage */}
+        <blockquote className="mobile-quote-card">
+          <p>
+            <span className="mobile-quote-mark" aria-hidden="true">&ldquo;</span>
+            Real transformation happens
+            <br />
+            when knowledge becomes experience.&rdquo;
+          </p>
+          <cite className="mobile-quote-cite">
+            <span>&mdash; P.P. Bhaiyaji</span>
+          </cite>
+        </blockquote>
       </main>
 
       {/* Devi Detail Modal */}
