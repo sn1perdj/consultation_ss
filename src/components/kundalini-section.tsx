@@ -1,7 +1,15 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+  type TouchEvent,
+} from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import '@/styles/kundalini.css';
 
@@ -361,17 +369,65 @@ function CornerLotusWatermark({ side }: { side: 'left' | 'right' }) {
 
 export default function KundaliniSection() {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [poppedIndex, setPoppedIndex] = useState<number | null>(null);
+  const activeIndexRef = useRef(0);
   const hoverTimerRef = useRef<number | null>(null);
+  const popTimerRef = useRef<number | null>(null);
+  const popRafRef = useRef<number | null>(null);
+  const mobileSwipeRef = useRef<{
+    startX: number;
+    startY: number;
+    lastStepX: number;
+    axis: 'x' | 'y' | null;
+    didSwipe: boolean;
+  } | null>(null);
   const activeLevel = KUNDALINI_LEVELS[activeIndex];
   const activePhase = activeLevel.phase;
+
+  useEffect(() => {
+    activeIndexRef.current = activeIndex;
+  }, [activeIndex]);
 
   useEffect(() => {
     return () => {
       if (hoverTimerRef.current !== null) {
         window.clearTimeout(hoverTimerRef.current);
       }
+      if (popTimerRef.current !== null) {
+        window.clearTimeout(popTimerRef.current);
+      }
+      if (popRafRef.current !== null) {
+        window.cancelAnimationFrame(popRafRef.current);
+      }
     };
   }, []);
+
+  const triggerMobilePop = (index: number) => {
+    if (popTimerRef.current !== null) {
+      window.clearTimeout(popTimerRef.current);
+      popTimerRef.current = null;
+    }
+    if (popRafRef.current !== null) {
+      window.cancelAnimationFrame(popRafRef.current);
+      popRafRef.current = null;
+    }
+    setPoppedIndex(null);
+    popRafRef.current = window.requestAnimationFrame(() => {
+      popRafRef.current = null;
+      setPoppedIndex(index);
+      popTimerRef.current = window.setTimeout(() => {
+        setPoppedIndex(null);
+        popTimerRef.current = null;
+      }, 480);
+    });
+  };
+
+  const selectMobileCard = (index: number) => {
+    const clamped = Math.max(0, Math.min(index, KUNDALINI_LEVELS.length - 1));
+    activeIndexRef.current = clamped;
+    setActiveIndex(clamped);
+    triggerMobilePop(clamped);
+  };
 
   const clearHoverTimer = () => {
     if (hoverTimerRef.current !== null) {
@@ -408,6 +464,95 @@ export default function KundaliniSection() {
       event.preventDefault();
       setActiveIndex(KUNDALINI_LEVELS.length - 1);
     }
+  };
+
+  const handleMobileCardPointerEnter = (index: number, pointerType: string) => {
+    if (pointerType !== 'mouse' || index === activeIndex) return;
+    clearHoverTimer();
+    hoverTimerRef.current = window.setTimeout(() => {
+      selectMobileCard(index);
+      hoverTimerRef.current = null;
+    }, 90);
+  };
+
+  const handleMobileSwipeStart = (clientX: number, clientY: number) => {
+    mobileSwipeRef.current = {
+      startX: clientX,
+      startY: clientY,
+      lastStepX: clientX,
+      axis: null,
+      didSwipe: false,
+    };
+  };
+
+  const handleMobileSwipeMove = (clientX: number, clientY: number) => {
+    const swipe = mobileSwipeRef.current;
+    if (!swipe) return;
+
+    const dxFromStart = clientX - swipe.startX;
+    const dyFromStart = clientY - swipe.startY;
+
+    if (!swipe.axis) {
+      if (Math.abs(dxFromStart) < 8 && Math.abs(dyFromStart) < 8) return;
+      swipe.axis = Math.abs(dxFromStart) >= Math.abs(dyFromStart) ? 'x' : 'y';
+    }
+
+    if (swipe.axis !== 'x') return;
+
+    const stepDelta = clientX - swipe.lastStepX;
+    const threshold = 40;
+    if (Math.abs(stepDelta) >= threshold) {
+      const direction = stepDelta < 0 ? -1 : 1;
+      swipe.lastStepX = clientX;
+      swipe.didSwipe = true;
+      const current = activeIndexRef.current;
+      const next = Math.max(0, Math.min(current + direction, KUNDALINI_LEVELS.length - 1));
+      if (next !== current) {
+        selectMobileCard(next);
+      }
+    }
+  };
+
+  const handleMobileSwipeEnd = () => {
+    if (mobileSwipeRef.current?.didSwipe) {
+      window.setTimeout(() => {
+        mobileSwipeRef.current = null;
+      }, 40);
+      return;
+    }
+    mobileSwipeRef.current = null;
+  };
+
+  const handleMobileTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0];
+    if (!touch) return;
+    handleMobileSwipeStart(touch.clientX, touch.clientY);
+  };
+
+  const handleMobileTouchMove = (event: TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0];
+    if (!touch) return;
+    handleMobileSwipeMove(touch.clientX, touch.clientY);
+  };
+
+  const handleMobilePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'mouse') return;
+    if (event.target instanceof Element && event.target.closest('a')) return;
+    handleMobileSwipeStart(event.clientX, event.clientY);
+  };
+
+  const handleMobilePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'mouse') return;
+    handleMobileSwipeMove(event.clientX, event.clientY);
+  };
+
+  const handleMobileCardClick = (index: number) => {
+    if (mobileSwipeRef.current?.didSwipe) {
+      mobileSwipeRef.current = null;
+      return;
+    }
+    clearHoverTimer();
+    selectMobileCard(index);
   };
 
   return (
@@ -638,6 +783,114 @@ export default function KundaliniSection() {
               </a>
             </div>
           </article>
+
+          {/* Mobile-only (<= 767px): Vertical stacked card deck matching desktop */}
+          <div
+            className="kundalini-mobile-deck"
+            role="tablist"
+            aria-label="Kundalini Awakening stacked cards"
+            onKeyDown={handleKeyDown}
+            onPointerLeave={clearHoverTimer}
+            onTouchStart={handleMobileTouchStart}
+            onTouchMove={handleMobileTouchMove}
+            onTouchEnd={handleMobileSwipeEnd}
+            onTouchCancel={handleMobileSwipeEnd}
+            onPointerDown={handleMobilePointerDown}
+            onPointerMove={handleMobilePointerMove}
+            onPointerUp={handleMobileSwipeEnd}
+            onPointerCancel={handleMobileSwipeEnd}
+          >
+            {KUNDALINI_LEVELS.map((level, index) => {
+              const isActive = index === activeIndex;
+              const isPopped = isActive && poppedIndex === index;
+              const distance = Math.abs(index - activeIndex);
+              const zIndex = isActive ? 30 : Math.max(1, 22 - distance * 3);
+              const side = index < activeIndex ? 'left' : index > activeIndex ? 'right' : 'center';
+
+              const style = {
+                '--mcard-z': zIndex,
+                '--mcard-dist': distance,
+                '--card-accent': level.accent,
+                '--card-media-bg': level.accentBg,
+              } as CSSProperties;
+
+              return (
+                <div
+                  key={level.id}
+                  role="tab"
+                  tabIndex={isActive ? 0 : -1}
+                  aria-selected={isActive}
+                  aria-label={`${level.badge}: ${level.title}`}
+                  className={`kundalini-mcard${isActive ? ' is-active' : ' is-collapsed'}${isPopped ? ' is-popped' : ''} is-${side}`}
+                  style={style}
+                  onPointerEnter={e => handleMobileCardPointerEnter(index, e.pointerType)}
+                  onClick={() => handleMobileCardClick(index)}
+                  onKeyDown={e => {
+                    if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) {
+                      e.preventDefault();
+                      selectMobileCard(index);
+                    }
+                  }}
+                >
+                  <div className="kundalini-mcard-expanded" aria-hidden={!isActive}>
+                    <div className="kundalini-mcard-media">
+                      <Image
+                        src={level.image}
+                        alt={isActive ? level.imageAlt : ''}
+                        fill
+                        sizes="260px"
+                        className="kundalini-mcard-img"
+                      />
+                      <span className="kundalini-badge is-floating">{level.badge}</span>
+                      <span className="kundalini-mcard-fade" aria-hidden="true" />
+                    </div>
+
+                    <div className="kundalini-mcard-body">
+                      <h3 className="kundalini-mcard-title">{level.title}</h3>
+                      <span className="kundalini-tag kundalini-mcard-tag">{level.tag}</span>
+
+                      <ul className="kundalini-checks kundalini-mcard-checks">
+                        {level.expandedBullets.map(item => (
+                          <li key={item}>
+                            <Check size={12} strokeWidth={2.7} aria-hidden="true" />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+
+                      <a
+                        href={level.ctaHref}
+                        className="kundalini-cta kundalini-mcard-cta"
+                        tabIndex={isActive ? 0 : -1}
+                        target={level.isExternal ? '_blank' : undefined}
+                        rel={level.isExternal ? 'noopener noreferrer' : undefined}
+                        onClick={e => e.stopPropagation()}
+                      >
+                        <span>{level.phase !== 'achieve' ? `Register for ${level.badge}` : level.ctaLabel}</span>
+                        <ArrowRight size={13} strokeWidth={2.1} aria-hidden="true" />
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="kundalini-mcard-spine" aria-hidden={isActive}>
+                    <Image
+                      src={level.image}
+                      alt=""
+                      fill
+                      sizes="60px"
+                      className="kundalini-mcard-spine-img"
+                    />
+                    <span className="kundalini-mcard-spine-scrim" aria-hidden="true" />
+                    <span className="kundalini-mcard-spine-inner">
+                      <span className="kundalini-mcard-spine-label">{level.badge}</span>
+                    </span>
+                  </div>
+
+                  <span className="kundalini-card-sheen" aria-hidden="true" />
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         {/* 3-Phase Grouped Bracket Track: Activate · Align · Achieve */}
