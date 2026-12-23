@@ -1,0 +1,355 @@
+/* Hero section grid and left editorial column (Meet P.P. Bhaiyaji) */
+.hero-sanctuary {
+  position: relative;
+  width: 100%;
+  max-width: var(--max-w-content);
+  margin: 0 auto;
+  padding: 6px 24px 36px;
+  display: grid;
+  grid-template-columns: minmax(290px, 360px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+}
+
+.guru-copy {
+  position: relative;
+  z-index: 20;
+  max-width: 370px;
+}
+
+.guru-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 22px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 2.2px;
+  text-transform: uppercase;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.eyebrow-line {
+  height: 1px;
+  width: 34px;
+  background: linear-gradient(90deg, transparent, var(--gold-light), transparent);
+}
+
+.eyebrow-line:first-child {
+  background: linear-gradient(90deg, transparent, var(--gold-light));
+}
+
+.eyebrow-line:last-child {
+  background: linear-gradient(90deg, var(--gold-light), transparent);
+}
+
+.guru-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: clamp(40px, 4.3vw, 60px);
+  line-height: 1.06;
+  letter-spacing: -0.5px;
+  color: var(--text);
+}
+
+.lotus-divider {
+  margin: 18px 0 20px;
+  line-height: 0;
+}
+
+.guru-text {
+  margin: 0 0 18px;
+  font-size: clamp(14.5px, 1.05vw, 15.5px);
+  line-height: 1.66;
+  color: var(--text-muted);
+}
+
+.guru-quote {
+  position: relative;
+  margin: 34px 0 0;
+  padding: 20px 18px 18px 22px;
+  border-left: 1.5px solid var(--gold-light);
+  border-top-left-radius: 14px;
+  border-bottom-left-radius: 14px;
+}
+
+.guru-quote::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 24px;
+  height: 1.5px;
+  background: linear-gradient(90deg, var(--gold-light), transparent);
+}
+
+.guru-quote::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 38px;
+  height: 1.5px;
+  background: linear-gradient(90deg, var(--gold-light), transparent);
+}
+
+.quote-mark {
+  position: absolute;
+  top: -18px;
+  left: 18px;
+  font-family: var(--font-heading);
+  font-size: 46px;
+  line-height: 1;
+  color: var(--gold-light);
+  background: transparent;
+  pointer-events: none;
+}
+
+.guru-quote p {
+  margin: 0 0 10px;
+  font-family: var(--font-heading);
+  font-style: italic;
+  font-size: clamp(18px, 1.55vw, 22px);
+  line-height: 1.38;
+  color: var(--text);
+}
+
+.guru-quote cite {
+  font-style: normal;
+  font-size: 13px;
+  letter-spacing: 0.4px;
+  color: var(--gold);
+}
+
+/* Mobile-only elements (hidden on desktop) */
+.mobile-pillars,
+.mobile-quote-card {
+  display: none;
+}
+
+.intro-active .guru-copy {
+  animation: copy-rise 1s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+
+@keyframes copy-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 1024px) {
+  .hero-sanctuary {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding-top: 12px;
+  }
+
+  .guru-copy {
+    max-width: 620px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .guru-eyebrow {
+    justify-content: center;
+  }
+
+  .lotus-divider {
+    display: flex;
+    justify-content: center;
+  }
+
+  .guru-quote {
+    text-align: left;
+    max-width: 440px;
+    margin: 28px auto 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .hero-sanctuary {
+    padding: 4px 6px 32px;
+    gap: 10px;
+  }
+
+  .guru-copy {
+    max-width: 420px;
+  }
+
+  .guru-eyebrow {
+    margin: 0 0 10px;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 1.9px;
+    color: #4f361b;
+  }
+
+  .eyebrow-line {
+    width: 34px;
+    background: linear-gradient(90deg, transparent, rgba(181, 136, 53, 0.72));
+  }
+
+  .eyebrow-line:last-child {
+    background: linear-gradient(90deg, rgba(181, 136, 53, 0.72), transparent);
+  }
+
+  .guru-title {
+    font-size: clamp(30px, 7.8vw, 38px);
+    line-height: 1.12;
+    letter-spacing: -0.3px;
+    color: #2c1c0f;
+  }
+
+  .guru-title br:nth-of-type(2) {
+    display: none;
+  }
+
+  .lotus-divider {
+    margin: 10px 0 10px;
+  }
+
+  .lotus-divider svg {
+    width: 34px;
+    height: 19px;
+  }
+
+  .guru-text {
+    max-width: 360px;
+    margin: 0 auto;
+    font-size: 15px;
+    line-height: 1.56;
+    color: #3e2e1f;
+  }
+
+  .guru-text:nth-of-type(2) {
+    display: none;
+  }
+
+  .guru-quote {
+    display: none;
+  }
+
+  /* 3 Golden Outlined Pillar Pills */
+  .mobile-pillars {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 13px auto 4px;
+    flex-wrap: nowrap;
+  }
+
+  .mobile-pillar {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(181, 136, 53, 0.52);
+    background: rgba(255, 253, 249, 0.72);
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #2f2114;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(126, 92, 34, 0.04);
+  }
+
+  .mobile-pillar svg {
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .mobile-pillar-sep {
+    width: 1px;
+    height: 14px;
+    background: rgba(181, 136, 53, 0.36);
+    flex-shrink: 0;
+  }
+
+  /* Framed Capsule Quote Card Below Stage */
+  .mobile-quote-card {
+    display: block;
+    position: relative;
+    width: min(344px, calc(100% - 20px));
+    margin: 6px auto 0;
+    padding: 9px 14px 13px;
+    border-radius: 20px;
+    border: 1px solid rgba(181, 136, 53, 0.55);
+    background: rgba(255, 252, 246, 0.62);
+    box-shadow: 0 4px 16px rgba(126, 92, 34, 0.05);
+    text-align: center;
+    z-index: 20;
+  }
+
+  .mobile-quote-card p {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-style: italic;
+    font-size: clamp(16px, 4.1vw, 18.5px);
+    font-weight: 500;
+    line-height: 1.28;
+    color: #24180d;
+  }
+
+  .mobile-quote-mark {
+    font-family: Georgia, serif;
+    font-style: normal;
+    font-size: 20px;
+    line-height: 0;
+    vertical-align: -2px;
+    margin-right: 3px;
+    color: #c28e33;
+  }
+
+  .mobile-quote-cite {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translate(-50%, 50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px;
+    font-style: normal;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    color: #9f7024;
+    white-space: nowrap;
+    background: #f7efe6;
+  }
+
+  .mobile-quote-cite::before,
+  .mobile-quote-cite::after {
+    content: '';
+    width: 24px;
+    height: 1px;
+    background: rgba(181, 136, 53, 0.5);
+  }
+}
+
+@media (max-width: 374px) {
+  .mobile-pillars {
+    gap: 4px;
+  }
+
+  .mobile-pillar {
+    padding: 6px 8px;
+    font-size: 12px;
+    gap: 4px;
+  }
+
+  .mobile-pillar svg {
+    width: 15px;
+    height: 14px;
+  }
+}
