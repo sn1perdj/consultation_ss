@@ -1,0 +1,963 @@
+/* Kundalini Awakening — Stacked Fanned Accordion Cards */
+.kundalini-section {
+  position: relative;
+  width: 100%;
+  padding: clamp(64px, 7vw, 96px) 24px clamp(68px, 7vw, 102px);
+  background: linear-gradient(
+    180deg,
+    #f1e5d5 0%,
+    #f8f0e4 24%,
+    #fdf8f2 58%,
+    #f6ebdd 100%
+  );
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.kundalini-anchor {
+  position: relative;
+  display: block;
+  top: -32px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Delicate golden top divider seamlessly separating from Journey section */
+.kundalini-section::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(var(--max-w-content), calc(100% - 48px));
+  height: 1px;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(181, 136, 53, 0.24) 24%,
+    rgba(215, 182, 112, 0.5) 50%,
+    rgba(181, 136, 53, 0.24) 76%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+/* Subtle corner lotus line-art watermarks */
+.kundalini-corner-lotus {
+  position: absolute;
+  top: -12px;
+  width: clamp(220px, 25vw, 380px);
+  height: auto;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.78;
+}
+
+.kundalini-corner-lotus.is-left {
+  left: -32px;
+}
+
+.kundalini-corner-lotus.is-right {
+  right: -32px;
+  transform: scaleX(-1);
+}
+
+/* Soft misty Himalayan range across bottom edge */
+.kundalini-mountains {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: clamp(120px, 15vw, 220px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.kundalini-mountains svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.kundalini-inner {
+  position: relative;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  z-index: 2;
+}
+
+/* Header block */
+.kundalini-header {
+  max-width: 800px;
+  margin: 0 auto clamp(34px, 4vw, 48px);
+  text-align: center;
+  transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+}
+
+.kundalini-ornament {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 0 auto 10px;
+}
+
+.kundalini-ornament-line {
+  display: block;
+  width: clamp(46px, 6vw, 84px);
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(181, 136, 53, 0.72));
+}
+
+.kundalini-ornament-line:last-child {
+  background: linear-gradient(90deg, rgba(181, 136, 53, 0.72), transparent);
+}
+
+.kundalini-title {
+  margin: 0 0 8px;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: clamp(34px, 4.2vw, 56px);
+  line-height: 1.08;
+  letter-spacing: -0.6px;
+  color: #361c0c;
+}
+
+.kundalini-tagline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 0 0 12px;
+  font-family: var(--font-heading);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(19px, 1.9vw, 25px);
+  line-height: 1.25;
+  color: #2b180b;
+}
+
+.kundalini-tagline-line {
+  display: block;
+  width: clamp(28px, 4.5vw, 66px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(181, 136, 53, 0.6));
+}
+
+.kundalini-tagline-line:last-child {
+  background: linear-gradient(90deg, rgba(181, 136, 53, 0.6), transparent);
+}
+
+.kundalini-subtitle {
+  margin: 0 auto;
+  max-width: 720px;
+  font-family: var(--font-heading);
+  font-style: italic;
+  font-size: clamp(14.5px, 1.25vw, 17px);
+  font-weight: 400;
+  line-height: 1.52;
+  color: #4b3928;
+}
+
+/* =========================================================
+   Desktop Fanned Horizontal Deck (smooth hover-expanding cards)
+   ========================================================= */
+.kundalini-deck {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 478px;
+  padding: 22px 4px 20px;
+}
+
+.kundalini-card {
+  position: relative;
+  z-index: var(--card-z, 1);
+  flex: 0 0 142px;
+  width: 142px;
+  min-width: 142px;
+  max-width: 142px;
+  height: 430px;
+  margin: 0;
+  padding: 0;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #fcf6ec;
+  border: 1.5px solid rgba(196, 154, 78, 0.62);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  will-change: flex-basis, width, transform, box-shadow;
+  transform-origin: center center;
+  transition:
+    flex-basis 0.54s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.54s cubic-bezier(0.22, 1, 0.36, 1),
+    min-width 0.54s cubic-bezier(0.22, 1, 0.36, 1),
+    max-width 0.54s cubic-bezier(0.22, 1, 0.36, 1),
+    margin 0.54s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.34s ease,
+    border-radius 0.36s ease;
+}
+
+.kundalini-card.is-collapsed.is-right {
+  margin-left: -12px;
+}
+
+.kundalini-card.is-collapsed.is-left {
+  margin-right: -12px;
+}
+
+/* Smooth cross-fade layers (fixed internal widths prevent text reflow during expansion) */
+.kundalini-layer-expanded {
+  position: absolute;
+  inset: 0;
+  width: 442px;
+  height: 100%;
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease;
+}
+
+.kundalini-card.is-active .kundalini-layer-expanded {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.36s ease 0.14s;
+}
+
+.kundalini-layer-collapsed {
+  position: absolute;
+  inset: 0;
+  width: 142px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 18px 12px 18px 14px;
+  background: linear-gradient(180deg, #fffdf8 0%, #f9efe0 100%);
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.28s ease 0.08s;
+}
+
+.kundalini-card.is-collapsed.is-right .kundalini-layer-collapsed {
+  padding-left: 22px;
+  padding-right: 11px;
+}
+
+.kundalini-card.is-collapsed.is-left .kundalini-layer-collapsed {
+  padding-right: 22px;
+  padding-left: 11px;
+}
+
+.kundalini-card.is-active .kundalini-layer-collapsed {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+/* Glossy diagonal light sheen sweep across the entire card on hover */
+.kundalini-card-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.kundalini-card-sheen::before {
+  content: '';
+  position: absolute;
+  top: -25%;
+  left: -135%;
+  width: 58%;
+  height: 150%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 250, 232, 0.06) 24%,
+    rgba(255, 252, 240, 0.4) 50%,
+    rgba(255, 250, 232, 0.06) 76%,
+    transparent 100%
+  );
+  transform: skewX(-22deg);
+  transition: left 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kundalini-card:hover .kundalini-card-sheen::before {
+  left: 165%;
+}
+
+/* Active Expanded Split Card — seamless full-bleed artwork melt (zero dividing line) */
+.kundalini-card.is-active {
+  flex: 0 0 442px;
+  width: 442px;
+  min-width: 442px;
+  max-width: 442px;
+  height: 430px;
+  border-radius: 24px;
+  border: 2px solid rgba(226, 186, 108, 0.94);
+  background: #fcf6ec;
+  transform: translateY(-5px) scale(1.012);
+  box-shadow:
+    0 0 0 1px rgba(255, 246, 219, 0.9) inset,
+    0 0 32px var(--card-accent, rgba(214, 162, 68, 0.34)),
+    0 20px 44px rgba(84, 50, 18, 0.18);
+  cursor: default;
+}
+
+.kundalini-card.is-active:hover {
+  transform: translateY(-10px) scale(1.028);
+  border-color: rgba(235, 198, 118, 1);
+  box-shadow:
+    0 0 0 1px rgba(255, 250, 232, 0.95) inset,
+    0 0 46px var(--card-accent, rgba(214, 162, 68, 0.48)),
+    0 28px 56px rgba(72, 42, 14, 0.24);
+  z-index: 28;
+}
+
+.kundalini-active-media {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 54%;
+  overflow: hidden;
+  background: transparent;
+  pointer-events: none;
+  z-index: 0;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    #000 0%,
+    #000 48%,
+    rgba(0, 0, 0, 0.72) 64%,
+    rgba(0, 0, 0, 0.28) 80%,
+    transparent 94%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    #000 0%,
+    #000 48%,
+    rgba(0, 0, 0, 0.72) 64%,
+    rgba(0, 0, 0, 0.28) 80%,
+    transparent 94%
+  );
+}
+
+.kundalini-active-img {
+  object-fit: cover;
+  object-position: center;
+  transform: scale(1.01);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kundalini-card.is-active:hover .kundalini-active-img {
+  transform: scale(1.055);
+}
+
+/* Soft vertical edge vignette only — horizontal fade handled by alpha mask above (zero seam!) */
+.kundalini-active-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(32, 12, 8, 0.06) 0%,
+    transparent 18%,
+    transparent 84%,
+    rgba(32, 12, 8, 0.14) 100%
+  );
+  pointer-events: none;
+}
+
+.kundalini-active-body {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 56%;
+  padding: 24px 18px 24px 20px;
+}
+
+/* Collapsed card subtle idle shadow and gentle hover lift before expansion settles */
+.kundalini-card.is-collapsed {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 12px 28px rgba(84, 52, 20, 0.09);
+}
+
+.kundalini-card.is-collapsed:hover {
+  transform: translateY(-6px) scale(1.02);
+  border-color: rgba(218, 174, 88, 0.95);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 20px 38px rgba(84, 52, 20, 0.18),
+    0 0 28px var(--card-accent, rgba(215, 182, 112, 0.36));
+  z-index: 30;
+}
+
+/* Badge Pills ("Level 1", "Level 2", "Higher Courses") — uniform single-line height */
+.kundalini-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  padding: 5px 10px;
+  margin-bottom: 13px;
+  border-radius: 7px 7px 13px 7px;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.15;
+  letter-spacing: 0.15px;
+  white-space: nowrap;
+  color: #fffdf8;
+  background: linear-gradient(135deg, #986519 0%, #c88e2e 55%, #9f6a1c 100%);
+  box-shadow:
+    0 3px 10px rgba(140, 88, 22, 0.24),
+    inset 0 1px 0 rgba(255, 244, 212, 0.42);
+  text-align: center;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.36s ease;
+}
+
+.kundalini-badge.is-active {
+  align-self: flex-start;
+  padding: 6px 20px;
+  margin-bottom: 14px;
+  font-size: 16px;
+  border-radius: 8px 8px 18px 8px;
+}
+
+.kundalini-badge.is-floating {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  margin: 0;
+  padding: 6px 15px;
+  font-size: 13.5px;
+  z-index: 2;
+}
+
+/* Collapsed card image thumbnail */
+.kundalini-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 0.88;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(181, 136, 53, 0.3);
+  background: #ede0ce;
+  box-shadow: 0 4px 12px rgba(74, 46, 18, 0.1);
+}
+
+.kundalini-thumb-img {
+  object-fit: cover;
+  object-position: center;
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kundalini-card.is-collapsed:hover .kundalini-thumb-img {
+  transform: scale(1.075);
+}
+
+/* Titles inside cards */
+.kundalini-active-title {
+  margin: 0 0 11px;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 22px;
+  line-height: 1.14;
+  letter-spacing: -0.2px;
+  color: #341c0d;
+}
+
+.kundalini-collapsed-title {
+  display: block;
+  min-height: 38px;
+  margin: 0 0 10px;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.2;
+  color: #341c0d;
+}
+
+/* Subtle tinted tag pill ("Root · Grounding") */
+.kundalini-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 14px;
+  margin-bottom: 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.15px;
+  color: #6b4322;
+  background: linear-gradient(180deg, #f3e4d0 0%, #ead6be 100%);
+  border: 1px solid rgba(181, 136, 53, 0.24);
+}
+
+/* Checkmark bullet lists */
+.kundalini-checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kundalini-checks.is-expanded {
+  margin-bottom: 20px;
+}
+
+.kundalini-checks.is-expanded li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.36;
+  color: #3c2918;
+}
+
+.kundalini-checks.is-expanded svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #b47824;
+}
+
+.kundalini-checks.is-compact {
+  gap: 7px;
+  width: 100%;
+}
+
+.kundalini-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 11.8px;
+  line-height: 1.32;
+  color: #46311d;
+}
+
+.kundalini-check-row svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #b47824;
+}
+
+/* Glossy rich bronze-gold CTA button */
+.kundalini-cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: auto;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.15px;
+  white-space: nowrap;
+  color: #fffdf8;
+  background: linear-gradient(180deg, #98631a 0%, #6e4110 58%, #5a340b 100%);
+  border: 1px solid rgba(235, 198, 128, 0.72);
+  box-shadow:
+    0 8px 20px rgba(78, 46, 12, 0.28),
+    inset 0 1px 0 rgba(255, 240, 200, 0.55);
+  overflow: hidden;
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s ease;
+}
+
+.kundalini-cta::before {
+  content: '';
+  position: absolute;
+  top: -20%;
+  left: -72%;
+  width: 44%;
+  height: 140%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 250, 232, 0.38) 50%,
+    transparent 100%
+  );
+  transform: skewX(-22deg);
+  transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.kundalini-cta svg {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kundalini-cta:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 12px 26px rgba(78, 46, 12, 0.36),
+    inset 0 1px 0 rgba(255, 245, 212, 0.72);
+}
+
+.kundalini-cta:hover::before {
+  left: 135%;
+}
+
+.kundalini-cta:hover svg {
+  transform: translateX(3px);
+}
+
+/* =========================================================
+   Bottom 3-Phase Brackets: Activate · Align · Achieve
+   ========================================================= */
+.kundalini-phases {
+  display: grid;
+  grid-template-columns: 3fr 3fr 1.25fr;
+  gap: 20px;
+  max-width: 1222px;
+  margin: 22px auto 0;
+  padding: 0 4px;
+}
+
+.kundalini-phase {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+}
+
+.kundalini-bracket {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.kundalini-bracket-arm {
+  flex: 1;
+  height: 14px;
+  border-bottom: 1.5px solid rgba(181, 136, 53, 0.55);
+  transition: border-color 0.25s ease;
+}
+
+.kundalini-bracket-arm.is-left {
+  border-left: 1.5px solid rgba(181, 136, 53, 0.55);
+  border-bottom-left-radius: 12px;
+  transform: translateY(-5px);
+}
+
+.kundalini-bracket-arm.is-right {
+  border-right: 1.5px solid rgba(181, 136, 53, 0.55);
+  border-bottom-right-radius: 12px;
+  transform: translateY(-5px);
+}
+
+.kundalini-phase.is-active .kundalini-bracket-arm {
+  border-color: rgba(181, 136, 53, 0.92);
+}
+
+.kundalini-phase-pill {
+  padding: 5px 22px;
+  margin: 0 -1px;
+  border-radius: 999px;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.15;
+  color: #5d3614;
+  background: linear-gradient(180deg, #fffdf8 0%, #f4e6d2 100%);
+  border: 1.5px solid rgba(181, 136, 53, 0.65);
+  box-shadow: 0 4px 12px rgba(102, 70, 22, 0.08);
+  transition:
+    background 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease,
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.kundalini-phase-pill:hover {
+  transform: translateY(-1px);
+  border-color: rgba(181, 136, 53, 0.95);
+}
+
+.kundalini-phase-pill.is-active {
+  color: #fffdf8;
+  background: linear-gradient(135deg, #a26d1f 0%, #c89135 55%, #9f6a1c 100%);
+  border-color: rgba(235, 200, 128, 0.85);
+  box-shadow: 0 6px 16px rgba(140, 88, 22, 0.26);
+}
+
+.kundalini-phase-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kundalini-phase-range {
+  font-size: 14px;
+  font-weight: 600;
+  color: #2f1b0d;
+}
+
+.kundalini-phase-sub {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #523e2b;
+}
+
+/* =========================================================
+   Mobile / Tablet Layout (hidden on desktop)
+   ========================================================= */
+.kundalini-mobile-shell {
+  display: none;
+}
+
+@media (max-width: 1240px) {
+  .kundalini-deck {
+    display: none;
+  }
+
+  .kundalini-mobile-shell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    max-width: 620px;
+    margin: 0 auto;
+  }
+
+  .kundalini-mobile-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .kundalini-mobile-tab {
+    padding: 8px 15px;
+    border-radius: 999px;
+    font-family: var(--font-heading);
+    font-weight: 600;
+    font-size: 14px;
+    color: #54351b;
+    background: rgba(255, 253, 249, 0.88);
+    border: 1px solid rgba(181, 136, 53, 0.42);
+    transition: all 0.2s ease;
+  }
+
+  .kundalini-mobile-tab.is-active {
+    color: #fffdf8;
+    background: linear-gradient(135deg, #986519 0%, #c88e2e 55%, #9f6a1c 100%);
+    border-color: rgba(235, 200, 128, 0.85);
+    box-shadow: 0 4px 12px rgba(140, 88, 22, 0.24);
+  }
+
+  .kundalini-mobile-card {
+    display: grid;
+    grid-template-columns: 44% 56%;
+    width: 100%;
+    min-height: 332px;
+    border-radius: 22px;
+    overflow: hidden;
+    background: linear-gradient(120deg, #fffdf8 45%, #f8eddc 100%);
+    border: 1.5px solid rgba(215, 174, 98, 0.86);
+    box-shadow:
+      0 0 24px rgba(214, 162, 68, 0.22),
+      0 14px 32px rgba(84, 50, 18, 0.12);
+    animation: kundalini-card-in 0.28s ease;
+  }
+
+  @keyframes kundalini-card-in {
+    from {
+      opacity: 0.4;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .kundalini-mobile-media {
+    position: relative;
+    min-height: 280px;
+    background: #3c180f;
+  }
+
+  .kundalini-mobile-img {
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .kundalini-mobile-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 22px 20px;
+  }
+
+  .kundalini-mobile-title {
+    margin: 0 0 8px;
+    font-family: var(--font-heading);
+    font-weight: 600;
+    font-size: 22px;
+    line-height: 1.16;
+    color: #341c0d;
+  }
+
+  .kundalini-mobile-desc {
+    margin: 0 0 14px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: #4f3a27;
+  }
+
+  .kundalini-phases {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    max-width: 680px;
+    margin: 24px auto 0;
+    padding: 0;
+  }
+
+  .kundalini-bracket-arm {
+    display: none;
+  }
+
+  .kundalini-bracket {
+    justify-content: center;
+  }
+
+  .kundalini-phase-pill {
+    font-size: 15px;
+    padding: 5px 16px;
+  }
+}
+
+@media (max-width: 767px) {
+  .kundalini-section {
+    padding: 44px 16px 52px;
+  }
+
+  .kundalini-section::before {
+    width: calc(100% - 32px);
+  }
+
+  .kundalini-corner-lotus {
+    width: 160px;
+    opacity: 0.45;
+  }
+
+  .kundalini-header {
+    margin-bottom: 24px;
+  }
+
+  .kundalini-ornament svg {
+    width: 40px;
+    height: 22px;
+  }
+
+  .kundalini-tagline {
+    font-size: 17px;
+  }
+
+  .kundalini-subtitle {
+    font-size: 13.5px;
+  }
+
+  .kundalini-mobile-tabs {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5px;
+    padding-bottom: 0;
+  }
+
+  .kundalini-mobile-tab {
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    font-size: 12.5px;
+  }
+
+  .kundalini-mobile-card {
+    grid-template-columns: 1fr;
+  }
+
+  .kundalini-mobile-media {
+    min-height: 0;
+    aspect-ratio: 4 / 3;
+  }
+
+  .kundalini-mobile-media.is-portrait {
+    aspect-ratio: 1 / 1.02;
+  }
+
+  .kundalini-mobile-media.is-portrait .kundalini-mobile-img {
+    object-position: center 48%;
+  }
+
+  .kundalini-mobile-body {
+    padding: 18px 16px 20px;
+  }
+
+  .kundalini-mobile-title {
+    font-size: 20px;
+  }
+
+  .kundalini-phases {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .kundalini-phase {
+    flex-direction: row;
+    text-align: left;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: rgba(255, 253, 249, 0.72);
+    border: 1px solid rgba(181, 136, 53, 0.25);
+  }
+
+  .kundalini-phase.is-active {
+    border-color: rgba(181, 136, 53, 0.65);
+    background: rgba(255, 251, 242, 0.92);
+  }
+
+  .kundalini-bracket {
+    width: auto;
+    margin-bottom: 0;
+    flex-shrink: 0;
+  }
+
+  .kundalini-phase-pill {
+    min-width: 92px;
+    padding: 5px 12px;
+    font-size: 14px;
+  }
+
+  .kundalini-phase-range {
+    font-size: 13px;
+  }
+
+  .kundalini-phase-sub {
+    font-size: 11.5px;
+  }
+}
