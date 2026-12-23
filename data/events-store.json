@@ -1,0 +1,467 @@
+{
+  "events": [
+    {
+      "id": "diabetes-healing",
+      "title": "Diabetes Healing",
+      "category": "healing",
+      "categoryLabel": "Healing",
+      "startDate": "2026-12-24",
+      "endDate": "2026-12-27",
+      "timeLabel": "10:00 AM – 3:00 PM",
+      "description": "A focussed healing program for holistic support in diabetes management.",
+      "image": "/resources/event-diabetes-healing.jpg",
+      "modes": [
+        {
+          "label": "Online",
+          "icon": "online"
+        },
+        {
+          "label": "Goa Ashram",
+          "icon": "location"
+        }
+      ],
+      "ctaLayout": "dual",
+      "capacity": 60,
+      "priceLabel": "On Request",
+      "externalUrl": "https://shivascience.com/event/diabetes-healing/",
+      "registerUrl": "",
+      "status": "published",
+      "featured": true,
+      "highlights": [
+        "Guided pranic and subtle-body cleansing sessions",
+        "Holistic daily rhythm and mindful breathwork",
+        "Direct guidance from the Shiva Science team",
+        "Join live online or request Goa Ashram guidance"
+      ],
+      "guidanceNote": "Designed as a complementary spiritual wellbeing practice alongside your existing medical plan.",
+      "createdAt": "2026-12-23T12:00:00.000Z",
+      "updatedAt": "2026-12-23T12:00:00.000Z"
+    },
+    {
+      "id": "varicose-veins-healing-age-reversal",
+      "title": "Varicose Veins Healing & Age Reversal",
+      "category": "healing",
+      "categoryLabel": "Healing",
+      "startDate": "2027-01-02",
+      "endDate": "2027-01-04",
+      "timeLabel": "10:00 AM – 3:00 PM",
+      "description": "A healing program to support vein health and promote vitality and graceful ageing.",
+      "image": "/resources/event-varicose-healing.jpg",
+      "modes": [
+        {
+          "label": "Online",
+          "icon": "online"
+        },
+        {
+          "label": "Goa Ashram",
+          "icon": "location"
+        }
+      ],
+      "ctaLayout": "dual",
+      "capacity": 50,
+      "priceLabel": "On Request",
+      "externalUrl": "https://shivascience.com/event/varicose-veins-healing-age-reversal/",
+      "registerUrl": "",
+      "status": "published",
+      "featured": true,
+      "highlights": [
+        "Focused energy work to support circulation vitality",
+        "Restorative meditation for graceful ageing",
+        "Gentle yogic practices suited for everyday life",
+        "Guided online sessions with Q&A support"
+      ],
+      "guidanceNote": "Complementary wellbeing practices intended to nurture vitality and calm; consult your physician for medical care.",
+      "createdAt": "2026-12-23T12:00:00.000Z",
+      "updatedAt": "2026-12-23T12:00:00.000Z"
+    },
+    {
+      "id": "chakra-meditation-level-1",
+      "title": "Chakra Meditation Level 1",
+      "category": "meditation",
+      "categoryLabel": "Chakra Meditation",
+      "startDate": "2027-02-14",
+      "endDate": "2027-02-18",
+      "timeLabel": "10:00 AM – 5:30 PM",
+      "description": "The foundational level to activate, cleanse and balance your energy system.",
+      "image": "/resources/event-chakra-level1.jpg",
+      "modes": [
+        {
+          "label": "Goa Ashram",
+          "icon": "location"
+        }
+      ],
+      "ctaLayout": "single",
+      "capacity": 45,
+      "priceLabel": "On Request",
+      "externalUrl": "https://shivascience.com/event/chakra-meditation-level-1/",
+      "registerUrl": "",
+      "status": "published",
+      "featured": true,
+      "highlights": [
+        "In-depth introduction to Mooladhar Chakra & its four petals",
+        "Sanjeevani Shakti activation and Beej Mantra Diksha",
+        "Foundational techniques for daily self-healing",
+        "5-day in-person immersion at Goa Ashram, Dhamse"
+      ],
+      "guidanceNote": "Ideal starting point for seekers beginning their formal Chakra Meditation journey with P.P. Bhaiyaji.",
+      "createdAt": "2026-12-23T12:00:00.000Z",
+      "updatedAt": "2026-12-23T12:00:00.000Z"
+    },
+    {
+      "id": "student-session",
+      "title": "Student Session",
+      "category": "divine",
+      "categoryLabel": "Special Session",
+      "startDate": "2026-12-28",
+      "endDate": "2026-12-29",
+      "timeLabel": "8:00 AM – 5:00 PM IST",
+      "description": "Dedicated meditation and inner-focus program crafted for students and young seekers.",
+      "image": "/resources/journey-meditation.jpg",
+      "modes": [
+        {
+          "label": "Goa Ashram",
+          "icon": "location"
+        }
+      ],
+      "ctaLayout": "dual",
+      "capacity": 60,
+      "priceLabel": "On Request",
+      "externalUrl": "https://shivascience.com/event/student-session/",
+      "registerUrl": "",
+      "status": "published",
+      "featured": false,
+      "highlights": [
+        "Concentration, memory and calm breath techniques",
+        "Emotional balance and study stress relief",
+        "Interactive guidance tailored for youth"
+      ],
+      "guidanceNote": "Please carry comfortable meditation attire and water.",
+      "createdAt": "2026-12-23T12:00:00.000Z",
+      "updatedAt": "2026-12-23T12:00:00.000Z"
+    },
+    {
+      "id": "eye-service",
+      "title": "Eye Service",
+      "category": "healing",
+      "categoryLabel": "Healing Service",
+      "startDate": "2027-01-05",
+      "endDate": "2027-01-06",
+      "timeLabel": "8:00 AM – 5:00 PM IST",
+      "description": "A two-day community eye wellbeing and healing seva program.",
+      "image": "/resources/journey-healing.jpg",
+      "modes": [
+        {
+          "label": "Goa Ashram",
+          "icon": "location"
+        }
+      ],
+      "ctaLayout": "dual",
+      "capacity": 80,
+      "priceLabel": "Seva / Free",
+      "externalUrl": "https://shivascience.com/event/eye-service/",
+      "registerUrl": "",
+      "status": "published",
+      "featured": false,
+      "highlights": [
+        "Gentle restorative eye-care awareness practices",
+        "Community seva organized by Shiva Science Trust",
+        "Prior booking recommended for smooth coordination"
+      ],
+      "guidanceNote": "Complementary wellbeing initiative; does not replace ophthalmological exams or medical treatment.",
+      "createdAt": "2026-12-23T12:00:00.000Z",
+      "updatedAt": "2026-12-23T12:00:00.000Z"
+    },
+    {
+      "id": "male-prostate-female-urination-healing",
+      "title": "Male Prostate & Female Urination Healing",
+      "category": "healing",
+      "categoryLabel": "Healing",
+      "startDate": "2027-01-08",
+      "endDate": "2027-01-11",
+      "timeLabel": "10:00 AM – 3:00 PM",
+      "description": "Specialized holistic energy healing program supporting urinary and lower-pelvic wellbeing.",
+      "image": "/resources/journey-healing.jpg",
+      "modes": [
+        {
+          "label": "Online",
+          "icon": "online"
+        }
+      ],
+      "ctaLayout": "dual",
+      "capacity": 60,
+      "priceLabel": "On Request",
+      "externalUrl": "https://shivascience.com/event/male-prostrate-and-female-urination-healing/",
+      "registerUrl": "",
+      "status": "published",
+      "featured": false,
+      "highlights": [
+        "Targeted subtle-energy balancing sessions",
+        "Supportive breathing and relaxation sequences",
+        "Attend comfortably from home online"
+      ],
+      "guidanceNote": "Complementary practice; always continue follow-ups with your healthcare provider.",
+      "createdAt": "2026-12-23T12:00:00.000Z",
+      "updatedAt": "2026-12-23T12:00:00.000Z"
+    },
+    {
+      "id": "kidney-healing",
+      "title": "Kidney Healing",
+      "category": "healing",
+      "categoryLabel": "Healing",
+      "startDate": "2027-01-15",
+      "endDate": "2027-01-18",
+      "timeLabel": "10:00 AM – 3:00 PM",
+      "description": "Four-day online energy healing immersion nurturing inner balance and renal wellbeing.",
+      "image": "/resources/kundalini-level-6-hd.jpg",
+      "modes": [
+        {
+          "label": "Online",
+          "icon": "online"
+        }
+      ],
+      "ctaLayout": "dual",
+      "capacity": 60,
+      "priceLabel": "On Request",
+      "externalUrl": "https://shivascience.com/event/kidney-healing/",
+      "registerUrl": "",
+      "status": "published",
+      "featured": false,
+      "highlights": [
+        "Focused pranic cleansing and restorative stillness",
+        "Mindful hydration and daily lifestyle reflection",
+        "Live guided sessions conducted online"
+      ],
+      "guidanceNote": "Complementary wellbeing practice and not a substitute for nephrology or prescribed medical care.",
+      "createdAt": "2026-12-23T12:00:00.000Z",
+      "updatedAt": "2026-12-23T12:00:00.000Z"
+    },
+    {
+      "id": "stress-anxiety-depression-healing",
+      "title": "Stress, Anxiety & Depression Healing",
+      "category": "healing",
+      "categoryLabel": "Healing",
+      "startDate": "2027-01-22",
+      "endDate": "2027-01-26",
+      "timeLabel": "10:00 AM – 5:30 PM",
+      "description": "Five-day in-person Mumbai retreat to release emotional heaviness and restore inner calm.",
+      "image": "/resources/kundalini-level-3-hd.jpg",
+      "modes": [
+        {
+          "label": "Mumbai",
+          "icon": "location"
+        }
+      ],
+      "ctaLayout": "dual",
+      "capacity": 55,
+      "priceLabel": "On Request",
+      "externalUrl": "https://shivascience.com/event/stress-anxiety-depression-healing/",
+      "registerUrl": "",
+      "status": "published",
+      "featured": false,
+      "highlights": [
+        "Aura cleansing and grounding breath practices",
+        "Emotional release and nervous-system relaxation",
+        "In-person guidance over five days in Mumbai"
+      ],
+      "guidanceNote": "Complementary wellbeing retreat; consult a qualified mental health professional for clinical support.",
+      "createdAt": "2026-12-23T12:00:00.000Z",
+      "updatedAt": "2026-12-23T12:00:00.000Z"
+    },
+    {
+      "id": "digestion-diabetes",
+      "title": "Digestion & Diabetes",
+      "category": "healing",
+      "categoryLabel": "Healing",
+      "startDate": "2027-01-28",
+      "endDate": "2027-01-31",
+      "timeLabel": "8:00 AM – 5:00 PM",
+      "description": "Online four-day program supporting digestive harmony, metabolic balance and mindful habits.",
+      "image": "/resources/event-diabetes-healing.jpg",
+      "modes": [
+        {
+          "label": "Online",
+          "icon": "online"
+        }
+      ],
+      "ctaLayout": "dual",
+      "capacity": 60,
+      "priceLabel": "On Request",
+      "externalUrl": "https://shivascience.com/event/digestion-diabetes/",
+      "registerUrl": "",
+      "status": "published",
+      "featured": false,
+      "highlights": [
+        "Pranic practices supporting digestive vitality",
+        "Mindful routine and stress-reduction tools",
+        "Accessible online participation"
+      ],
+      "guidanceNote": "Complementary wellbeing practices alongside standard medical advice.",
+      "createdAt": "2026-12-23T12:00:00.000Z",
+      "updatedAt": "2026-12-23T12:00:00.000Z"
+    },
+    {
+      "id": "back-pain-tailbone-sciatica-healing",
+      "title": "Back Pain, Tailbone & Sciatica Healing",
+      "category": "healing",
+      "categoryLabel": "Healing",
+      "startDate": "2027-02-04",
+      "endDate": "2027-02-07",
+      "timeLabel": "10:00 AM – 3:00 PM",
+      "description": "Focused online energy healing for spinal ease, grounding and lower-back vitality.",
+      "image": "/resources/kundalini-level-5-hd.jpg",
+      "modes": [
+        {
+          "label": "Online",
+          "icon": "online"
+        }
+      ],
+      "ctaLayout": "dual",
+      "capacity": 60,
+      "priceLabel": "On Request",
+      "externalUrl": "https://shivascience.com/event/back-pain-tailbone-sciatica-healing/",
+      "registerUrl": "",
+      "status": "published",
+      "featured": false,
+      "highlights": [
+        "Gentle energy work for lower spine and tailbone region",
+        "Breath-led posture and deep relaxation guidance",
+        "Join live online from anywhere"
+      ],
+      "guidanceNote": "Complementary wellbeing program; seek medical assessment for severe or acute back conditions.",
+      "createdAt": "2026-12-23T12:00:00.000Z",
+      "updatedAt": "2026-12-23T12:00:00.000Z"
+    },
+    {
+      "id": "chakra-meditation-level-2",
+      "title": "Chakra Meditation Level 2",
+      "category": "meditation",
+      "categoryLabel": "Chakra Meditation",
+      "startDate": "2027-02-19",
+      "endDate": "2027-02-23",
+      "timeLabel": "10:00 AM – 5:30 PM",
+      "description": "Deepen your practice with Beejakshar meditation, dowsing, planetary healing and Vaastu Sadhana.",
+      "image": "/resources/kundalini-level-2-hd.jpg",
+      "modes": [
+        {
+          "label": "Goa Ashram",
+          "icon": "location"
+        }
+      ],
+      "ctaLayout": "dual",
+      "capacity": 40,
+      "priceLabel": "On Request",
+      "externalUrl": "https://shivascience.com/event/chakra-meditation-level-2/",
+      "registerUrl": "",
+      "status": "published",
+      "featured": false,
+      "highlights": [
+        "Beejakshar Meditation for deeper Mooladhar activation",
+        "Subtle energy dowsing and sensitivity training",
+        "Planetary harmony and Vaastu Sadhana fundamentals",
+        "Siddha Sanjeevani energy practice"
+      ],
+      "guidanceNote": "Recommended for seekers who have completed Chakra Meditation Level 1.",
+      "createdAt": "2026-12-23T12:00:00.000Z",
+      "updatedAt": "2026-12-23T12:00:00.000Z"
+    },
+    {
+      "id": "chakra-meditation-level-3",
+      "title": "Chakra Meditation Level 3",
+      "category": "meditation",
+      "categoryLabel": "Chakra Meditation",
+      "startDate": "2027-02-24",
+      "endDate": "2027-02-28",
+      "timeLabel": "10:00 AM – 5:30 PM",
+      "description": "Deep transformational sadhanas including Pitru Dosh Nivaran, family healing and aura protection.",
+      "image": "/resources/kundalini-level-3-hd.jpg",
+      "modes": [
+        {
+          "label": "Goa Ashram",
+          "icon": "location"
+        }
+      ],
+      "ctaLayout": "dual",
+      "capacity": 40,
+      "priceLabel": "On Request",
+      "externalUrl": "https://shivascience.com/event/chakra-meditation-level-3/",
+      "registerUrl": "",
+      "status": "published",
+      "featured": false,
+      "highlights": [
+        "Pitru Dosh Nivaran (Ascension Process)",
+        "Healing techniques for family harmony",
+        "Activation of Mooladhar deities",
+        "Aura strengthening and energetic protection"
+      ],
+      "guidanceNote": "Open to sadhakas who have completed Chakra Meditation Level 2.",
+      "createdAt": "2026-12-23T12:00:00.000Z",
+      "updatedAt": "2026-12-23T12:00:00.000Z"
+    },
+    {
+      "id": "mahashivratri",
+      "title": "Mahashivratri",
+      "category": "divine",
+      "categoryLabel": "Sacred Festival",
+      "startDate": "2027-03-05",
+      "endDate": "2027-03-05",
+      "timeLabel": "All Day Celebration",
+      "description": "Sacred all-day Mahashivratri gathering, collective sadhana and abhishek at Goa Ashram.",
+      "image": "/resources/kundalini-level-4-hd.jpg",
+      "modes": [
+        {
+          "label": "Goa Ashram",
+          "icon": "location"
+        }
+      ],
+      "ctaLayout": "dual",
+      "capacity": 200,
+      "priceLabel": "Open to All",
+      "externalUrl": "https://shivascience.com/event/mahashivratri/",
+      "registerUrl": "",
+      "status": "published",
+      "featured": false,
+      "highlights": [
+        "Sacred Rudrabhishek and Vedic chanting",
+        "Group meditation in the ashram sanctum",
+        "Divine presence and blessings of P.P. Bhaiyaji"
+      ],
+      "guidanceNote": "RSVP early so the ashram team can coordinate seating and prasad arrangements.",
+      "createdAt": "2026-12-23T12:00:00.000Z",
+      "updatedAt": "2026-12-23T12:00:00.000Z"
+    },
+    {
+      "id": "advanced-chakra-meditation-senior-sadhak",
+      "title": "Advanced Chakra Meditation – Senior Sadhak Levels",
+      "category": "meditation",
+      "categoryLabel": "Higher Courses",
+      "startDate": "2027-03-08",
+      "endDate": "2027-03-22",
+      "timeLabel": "10:00 AM – 5:30 PM",
+      "description": "Intensive 15-day higher consciousness retreat at Goa Ashram for eligible senior sadhakas.",
+      "image": "/resources/kundalini-higher-hd.jpg",
+      "modes": [
+        {
+          "label": "Goa Ashram",
+          "icon": "location"
+        }
+      ],
+      "ctaLayout": "dual",
+      "capacity": 30,
+      "priceLabel": "By Eligibility",
+      "externalUrl": "https://shivascience.com/event/advanced-chakra-meditation-senior-sadhak-levels/",
+      "registerUrl": "",
+      "status": "published",
+      "featured": false,
+      "highlights": [
+        "Deep guided sadhana under P.P. Bhaiyaji",
+        "Higher subtle-body mastery and ascension practices",
+        "Full 15-day residential immersion at Goa Ashram"
+      ],
+      "guidanceNote": "Enrollment is subject to readiness review by P.P. Bhaiyaji and the senior team.",
+      "createdAt": "2026-12-23T12:00:00.000Z",
+      "updatedAt": "2026-12-23T12:00:00.000Z"
+    }
+  ],
+  "bookings": [],
+  "consultations": []
+}

@@ -6,6 +6,7 @@ import { Menu, X } from 'lucide-react';
 import { devis, type DeviInfo } from '@/lib/devis';
 import JourneySection from '@/components/journey-section';
 import KundaliniSection from '@/components/kundalini-section';
+import UpcomingEventsSection from '@/components/upcoming-events-section';
 import '@/styles/header.css';
 import '@/styles/hero.css';
 import '@/styles/sacred-stage.css';
@@ -774,6 +775,8 @@ export default function Sanctuary() {
       <JourneySection />
 
       <KundaliniSection />
+
+      <UpcomingEventsSection />
 
       {/* Devi Detail Modal */}
       {selectedDevi && (
