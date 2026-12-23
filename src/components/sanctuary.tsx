@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { Menu, X } from 'lucide-react';
 import { devis, type DeviInfo } from '@/lib/devis';
+import JourneySection from '@/components/journey-section';
 import '@/styles/header.css';
 import '@/styles/hero.css';
 import '@/styles/sacred-stage.css';
@@ -768,6 +769,8 @@ export default function Sanctuary() {
           </cite>
         </blockquote>
       </main>
+
+      <JourneySection />
 
       {/* Devi Detail Modal */}
       {selectedDevi && (

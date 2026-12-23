@@ -275,7 +275,7 @@
   }
 
   .mobile-nav-title {
-    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-family: var(--font-heading);
     font-size: 24px;
     font-weight: 600;
     color: var(--text);
