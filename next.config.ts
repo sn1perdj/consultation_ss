@@ -9,6 +9,12 @@ const noStoreHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: [
+      { protocol: 'https', hostname: 'i.ytimg.com' },
+      { protocol: 'https', hostname: 'img.youtube.com' },
+    ],
+  },
   ...(isDev
     ? {
         allowedDevOrigins: ['192.168.*.*', '10.*.*.*', '*.local'],

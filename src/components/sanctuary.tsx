@@ -6,6 +6,13 @@ import { Menu, X } from 'lucide-react';
 import { devis, type DeviInfo } from '@/lib/devis';
 import JourneySection from '@/components/journey-section';
 import KundaliniSection from '@/components/kundalini-section';
+import UpcomingEventsSection from '@/components/upcoming-events-section';
+import GoogleReviewsSection from '@/components/google-reviews-section';
+import YouTubeSection from '@/components/youtube-section';
+import AshramSection from '@/components/ashram-section';
+import EnquirySection from '@/components/enquiry-section';
+import FooterSection from '@/components/footer-section';
+import GoldenSparkles from '@/components/golden-sparkles';
 import '@/styles/header.css';
 import '@/styles/hero.css';
 import '@/styles/sacred-stage.css';
@@ -774,6 +781,20 @@ export default function Sanctuary() {
       <JourneySection />
 
       <KundaliniSection />
+
+      <UpcomingEventsSection />
+
+      <GoogleReviewsSection />
+
+      <YouTubeSection />
+
+      <AshramSection />
+
+      <EnquirySection />
+
+      <FooterSection />
+
+      <GoldenSparkles />
 
       {/* Devi Detail Modal */}
       {selectedDevi && (
