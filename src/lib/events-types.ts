@@ -3,6 +3,37 @@ export type EventFilterCategory = 'all' | EventCategory;
 export type EventStatus = 'published' | 'draft' | 'archived';
 export type BookingStatus = 'pending' | 'confirmed' | 'cancelled';
 export type ConsultationStatus = 'pending' | 'scheduled' | 'completed' | 'cancelled';
+export type EnquiryStatus = 'new' | 'contacted' | 'resolved';
+export type EnquiryTopic =
+  | 'Course Information'
+  | 'Upcoming Events'
+  | 'Accommodation & Stay'
+  | 'Healing Sessions'
+  | 'Group / Batch Registration'
+  | 'General Enquiry';
+
+export const ENQUIRY_TOPICS: EnquiryTopic[] = [
+  'Course Information',
+  'Upcoming Events',
+  'Accommodation & Stay',
+  'Healing Sessions',
+  'Group / Batch Registration',
+  'General Enquiry',
+];
+
+export interface EnquiryRecord {
+  id: string;
+  refCode: string;
+  topic: EnquiryTopic;
+  fullName: string;
+  email: string;
+  phone: string;
+  message: string;
+  status: EnquiryStatus;
+  adminNotes: string;
+  createdAt: string;
+  updatedAt: string;
+}
 export type ConsultationType =
   | 'Divine Session'
   | 'Aura Scanning'

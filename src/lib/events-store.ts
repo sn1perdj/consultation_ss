@@ -10,6 +10,9 @@ import {
   type ConsultationRecord,
   type ConsultationStatus,
   type ConsultationType,
+  type EnquiryRecord,
+  type EnquiryStatus,
+  type EnquiryTopic,
   type EventCategory,
   type EventMode,
   type EventRecord,
@@ -22,6 +25,7 @@ interface LocalStoreData {
   events: EventRecord[];
   bookings: BookingRecord[];
   consultations: ConsultationRecord[];
+  enquiries: EnquiryRecord[];
 }
 
 const LOCAL_STORE_PATH = path.join(process.cwd(), 'data', 'events-store.json');
@@ -86,6 +90,22 @@ function rowToBooking(row: Record<string, unknown>): BookingRecord {
     seats: Number(row.seats ?? 1),
     notes: String(row.notes || ''),
     status: (row.status as BookingStatus) || 'pending',
+    createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at || ''),
+    updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : String(row.updated_at || ''),
+  };
+}
+
+function rowToEnquiry(row: Record<string, unknown>): EnquiryRecord {
+  return {
+    id: String(row.id),
+    refCode: String(row.ref_code),
+    topic: (row.topic as EnquiryTopic) || 'General Enquiry',
+    fullName: String(row.full_name),
+    email: String(row.email || ''),
+    phone: String(row.phone),
+    message: String(row.message || ''),
+    status: (row.status as EnquiryStatus) || 'new',
+    adminNotes: String(row.admin_notes || ''),
     createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at || ''),
     updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : String(row.updated_at || ''),
   };
@@ -180,6 +200,22 @@ async function tryEnsurePgSchema(): Promise<boolean> {
           );
 
           CREATE INDEX IF NOT EXISTS idx_consultations_status ON consultation_bookings(status);
+
+          CREATE TABLE IF NOT EXISTS enquiries (
+            id UUID PRIMARY KEY,
+            ref_code TEXT NOT NULL UNIQUE,
+            topic TEXT NOT NULL DEFAULT 'General Enquiry',
+            full_name TEXT NOT NULL,
+            email TEXT NOT NULL DEFAULT '',
+            phone TEXT NOT NULL,
+            message TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'contacted', 'resolved')),
+            admin_notes TEXT NOT NULL DEFAULT '',
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+
+          CREATE INDEX IF NOT EXISTS idx_enquiries_status ON enquiries(status);
         `);
 
         const { rows } = await db.query('SELECT COUNT(*)::int AS cnt FROM events');
@@ -222,12 +258,14 @@ async function readLocalStore(): Promise<LocalStoreData> {
       events: Array.isArray(parsed.events) ? parsed.events : [...INITIAL_EVENTS],
       bookings: Array.isArray(parsed.bookings) ? parsed.bookings : [],
       consultations: Array.isArray(parsed.consultations) ? parsed.consultations : [],
+      enquiries: Array.isArray(parsed.enquiries) ? parsed.enquiries : [],
     };
   } catch {
     const seeded: LocalStoreData = {
       events: [...INITIAL_EVENTS],
       bookings: [],
       consultations: [],
+      enquiries: [],
     };
     await writeLocalStore(seeded);
     return seeded;
@@ -939,4 +977,159 @@ export async function deleteConsultation(id: string): Promise<{ deleted: boolean
   store.consultations = store.consultations.filter(c => c.id !== id);
   await writeLocalStore(store);
   return { deleted: store.consultations.length < before, storage: 'local' };
+}
+
+/* =========================================================
+   Enquiries Store (Postgres + local JSON fallback)
+   ========================================================= */
+
+function generateEnquiryRef(): string {
+  const num = crypto.randomBytes(3).toString('hex').toUpperCase();
+  return `ENQ-${num}`;
+}
+
+export async function listEnquiries(filters: {
+  status?: string;
+  query?: string;
+} = {}): Promise<{ enquiries: EnquiryRecord[]; storage: StorageBackend }> {
+  const usePg = await tryEnsurePgSchema();
+  if (usePg) {
+    const conditions: string[] = [];
+    const params: unknown[] = [];
+
+    if (filters.status && ['new', 'contacted', 'resolved'].includes(filters.status)) {
+      params.push(filters.status);
+      conditions.push(`status = $${params.length}`);
+    }
+    if (filters.query?.trim()) {
+      params.push(`%${filters.query.trim().toLowerCase()}%`);
+      conditions.push(
+        `(LOWER(full_name) LIKE $${params.length} OR LOWER(email) LIKE $${params.length} OR LOWER(phone) LIKE $${params.length} OR LOWER(ref_code) LIKE $${params.length} OR LOWER(topic) LIKE $${params.length} OR LOWER(message) LIKE $${params.length})`,
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const { rows } = await getDb().query(
+      `SELECT * FROM enquiries ${whereClause} ORDER BY created_at DESC`,
+      params,
+    );
+    return { enquiries: rows.map(rowToEnquiry), storage: 'postgres' };
+  }
+
+  const store = await readLocalStore();
+  let list = [...store.enquiries];
+  if (filters.status && ['new', 'contacted', 'resolved'].includes(filters.status)) {
+    list = list.filter(e => e.status === filters.status);
+  }
+  if (filters.query?.trim()) {
+    const q = filters.query.trim().toLowerCase();
+    list = list.filter(
+      e =>
+        e.fullName.toLowerCase().includes(q) ||
+        e.email.toLowerCase().includes(q) ||
+        e.phone.toLowerCase().includes(q) ||
+        e.refCode.toLowerCase().includes(q) ||
+        e.topic.toLowerCase().includes(q) ||
+        e.message.toLowerCase().includes(q),
+    );
+  }
+  list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return { enquiries: list, storage: 'local' };
+}
+
+export async function createEnquiry(input: {
+  topic: EnquiryTopic;
+  fullName: string;
+  email?: string;
+  phone: string;
+  message: string;
+}): Promise<{ enquiry: EnquiryRecord; storage: StorageBackend }> {
+  const now = new Date().toISOString();
+  const record: EnquiryRecord = {
+    id: crypto.randomUUID(),
+    refCode: generateEnquiryRef(),
+    topic: input.topic || 'General Enquiry',
+    fullName: input.fullName.trim(),
+    email: input.email?.trim() || '',
+    phone: input.phone.trim(),
+    message: input.message.trim(),
+    status: 'new',
+    adminNotes: '',
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  const usePg = await tryEnsurePgSchema();
+  if (usePg) {
+    await getDb().query(
+      `INSERT INTO enquiries (
+        id, ref_code, topic, full_name, email, phone, message, status, admin_notes, created_at, updated_at
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+      [
+        record.id, record.refCode, record.topic, record.fullName,
+        record.email, record.phone, record.message, record.status,
+        record.adminNotes, now, now,
+      ],
+    );
+    return { enquiry: record, storage: 'postgres' };
+  }
+
+  const store = await readLocalStore();
+  store.enquiries.unshift(record);
+  await writeLocalStore(store);
+  return { enquiry: record, storage: 'local' };
+}
+
+export async function updateEnquiry(
+  id: string,
+  patch: Partial<{ status: EnquiryStatus; adminNotes: string }>,
+): Promise<{ enquiry: EnquiryRecord | null; storage: StorageBackend }> {
+  const usePg = await tryEnsurePgSchema();
+  const now = new Date().toISOString();
+
+  if (usePg) {
+    const db = getDb();
+    const { rows } = await db.query('SELECT * FROM enquiries WHERE id = $1', [id]);
+    if (!rows[0]) return { enquiry: null, storage: 'postgres' };
+    const existing = rowToEnquiry(rows[0]);
+    const updated: EnquiryRecord = {
+      ...existing,
+      status: patch.status ?? existing.status,
+      adminNotes: patch.adminNotes !== undefined ? patch.adminNotes.trim() : existing.adminNotes,
+      updatedAt: now,
+    };
+    await db.query(
+      'UPDATE enquiries SET status = $2, admin_notes = $3, updated_at = $4 WHERE id = $1',
+      [id, updated.status, updated.adminNotes, now],
+    );
+    return { enquiry: updated, storage: 'postgres' };
+  }
+
+  const store = await readLocalStore();
+  const idx = store.enquiries.findIndex(e => e.id === id);
+  if (idx === -1) return { enquiry: null, storage: 'local' };
+  const existing = store.enquiries[idx];
+  const updated: EnquiryRecord = {
+    ...existing,
+    status: patch.status ?? existing.status,
+    adminNotes: patch.adminNotes !== undefined ? patch.adminNotes.trim() : existing.adminNotes,
+    updatedAt: now,
+  };
+  store.enquiries[idx] = updated;
+  await writeLocalStore(store);
+  return { enquiry: updated, storage: 'local' };
+}
+
+export async function deleteEnquiry(id: string): Promise<{ deleted: boolean; storage: StorageBackend }> {
+  const usePg = await tryEnsurePgSchema();
+  if (usePg) {
+    const res = await getDb().query('DELETE FROM enquiries WHERE id = $1', [id]);
+    return { deleted: (res.rowCount ?? 0) > 0, storage: 'postgres' };
+  }
+
+  const store = await readLocalStore();
+  const before = store.enquiries.length;
+  store.enquiries = store.enquiries.filter(e => e.id !== id);
+  await writeLocalStore(store);
+  return { deleted: store.enquiries.length < before, storage: 'local' };
 }

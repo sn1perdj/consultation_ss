@@ -22,6 +22,7 @@ import {
   Laptop,
   Lock,
   LogOut,
+  Mail,
   MapPin,
   Menu,
   MessageSquareHeart,
@@ -44,6 +45,8 @@ import {
   type ConsultationRecord,
   type ConsultationStatus,
   type ConsultationType,
+  type EnquiryRecord,
+  type EnquiryStatus,
   type EventCategory,
   type EventMode,
   type EventRecord,
@@ -51,10 +54,10 @@ import {
 } from '@/lib/events-types';
 import '@/styles/admin.css';
 
-type AdminSection = 'consultations' | 'events' | 'bookings';
+type AdminSection = 'consultations' | 'enquiries' | 'events' | 'bookings';
 
 const ADMIN_SECTION_STORAGE_KEY = 'shiva_admin_section';
-const VALID_ADMIN_SECTIONS: AdminSection[] = ['consultations', 'events', 'bookings'];
+const VALID_ADMIN_SECTIONS: AdminSection[] = ['consultations', 'enquiries', 'events', 'bookings'];
 const EVENT_BOOKINGS_DISABLED = true;
 
 function readSavedSection(): AdminSection {
@@ -137,8 +140,11 @@ export default function AdminDashboard() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [storage, setStorage] = useState<'postgres' | 'local'>('local');
   const [consultations, setConsultations] = useState<ConsultationRecord[]>([]);
+  const [enquiries, setEnquiries] = useState<EnquiryRecord[]>([]);
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
+  const [enquirySearch, setEnquirySearch] = useState('');
+  const [enquiryStatusFilter, setEnquiryStatusFilter] = useState('all');
   const [loadingData, setLoadingData] = useState(false);
 
   // Filters
@@ -213,17 +219,21 @@ export default function AdminDashboard() {
   }, []);
 
   const requestAdminData = useCallback(async () => {
-    const [csRes, evRes, bkRes] = await Promise.all([
+    const [csRes, enqRes, evRes, bkRes] = await Promise.all([
       fetch('/api/consultations', { cache: 'no-store' }),
+      fetch('/api/enquiries', { cache: 'no-store' }),
       fetch('/api/events?includeAll=1', { cache: 'no-store' }),
       fetch('/api/bookings', { cache: 'no-store' }),
     ]);
-    if (csRes.status === 401 || evRes.status === 401 || bkRes.status === 401) {
+    if (csRes.status === 401 || enqRes.status === 401 || evRes.status === 401 || bkRes.status === 401) {
       return { unauthorized: true as const };
     }
-    const [csData, evData, bkData] = await Promise.all([
+    const [csData, enqData, evData, bkData] = await Promise.all([
       csRes.ok
         ? (csRes.json() as Promise<{ consultations: ConsultationRecord[]; storage: 'postgres' | 'local' }>)
+        : Promise.resolve(null),
+      enqRes.ok
+        ? (enqRes.json() as Promise<{ enquiries: EnquiryRecord[]; storage: 'postgres' | 'local' }>)
         : Promise.resolve(null),
       evRes.ok
         ? (evRes.json() as Promise<{ events: EventRecord[]; storage: 'postgres' | 'local' }>)
@@ -232,7 +242,7 @@ export default function AdminDashboard() {
         ? (bkRes.json() as Promise<{ bookings: BookingRecord[]; storage: 'postgres' | 'local' }>)
         : Promise.resolve(null),
     ]);
-    return { unauthorized: false as const, csData, evData, bkData };
+    return { unauthorized: false as const, csData, enqData, evData, bkData };
   }, []);
 
   const fetchAll = useCallback(async () => {
@@ -246,6 +256,10 @@ export default function AdminDashboard() {
       if (result.csData) {
         setConsultations(result.csData.consultations);
         setStorage(result.csData.storage);
+      }
+      if (result.enqData) {
+        setEnquiries(result.enqData.enquiries);
+        setStorage(result.enqData.storage);
       }
       if (result.evData) {
         setEvents(result.evData.events);
@@ -319,6 +333,10 @@ export default function AdminDashboard() {
         if (result.csData) {
           setConsultations(result.csData.consultations);
           setStorage(result.csData.storage);
+        }
+        if (result.enqData) {
+          setEnquiries(result.enqData.enquiries);
+          setStorage(result.enqData.storage);
         }
         if (result.evData) {
           setEvents(result.evData.events);
@@ -950,6 +968,10 @@ export default function AdminDashboard() {
       title: 'Consultations',
       subtitle: 'Manage booked consultations, schedules & follow-ups',
     },
+    enquiries: {
+      title: 'Enquiries',
+      subtitle: 'Review website enquiries, messages & follow-up status',
+    },
     events: {
       title: 'Events',
       subtitle: 'Create, edit and publish upcoming programs',
@@ -958,6 +980,64 @@ export default function AdminDashboard() {
       title: 'Event Bookings',
       subtitle: 'Track and confirm registrations for upcoming events',
     },
+  };
+
+  const enquiryStats = useMemo(() => ({
+    total: enquiries.length,
+    fresh: enquiries.filter(e => e.status === 'new').length,
+    contacted: enquiries.filter(e => e.status === 'contacted').length,
+    resolved: enquiries.filter(e => e.status === 'resolved').length,
+  }), [enquiries]);
+
+  const filteredEnquiries = useMemo(() => {
+    const q = enquirySearch.trim().toLowerCase();
+    return enquiries.filter(e => {
+      if (enquiryStatusFilter !== 'all' && e.status !== enquiryStatusFilter) return false;
+      if (!q) return true;
+      return (
+        e.fullName.toLowerCase().includes(q) ||
+        e.email.toLowerCase().includes(q) ||
+        e.phone.toLowerCase().includes(q) ||
+        e.refCode.toLowerCase().includes(q) ||
+        e.topic.toLowerCase().includes(q) ||
+        e.message.toLowerCase().includes(q)
+      );
+    });
+  }, [enquiries, enquirySearch, enquiryStatusFilter]);
+
+  const handleEnquiryStatus = async (enquiry: EnquiryRecord, status: EnquiryStatus) => {
+    try {
+      const res = await fetch(`/api/enquiries/${encodeURIComponent(enquiry.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      if (!res.ok) {
+        showToast('Failed to update enquiry status.', true);
+        return;
+      }
+      setEnquiries(prev => prev.map(item => (item.id === enquiry.id ? { ...item, status } : item)));
+      showToast(`Enquiry ${enquiry.refCode} marked ${status}.`);
+    } catch {
+      showToast('Network error updating enquiry.', true);
+    }
+  };
+
+  const handleDeleteEnquiry = async (enquiry: EnquiryRecord) => {
+    if (!window.confirm(`Delete enquiry ${enquiry.refCode} from ${enquiry.fullName}?`)) return;
+    try {
+      const res = await fetch(`/api/enquiries/${encodeURIComponent(enquiry.id)}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) {
+        showToast('Failed to delete enquiry.', true);
+        return;
+      }
+      setEnquiries(prev => prev.filter(item => item.id !== enquiry.id));
+      showToast(`Enquiry ${enquiry.refCode} deleted.`);
+    } catch {
+      showToast('Network error deleting enquiry.', true);
+    }
   };
 
   if (!authChecked) {
@@ -1088,6 +1168,17 @@ export default function AdminDashboard() {
 
           <button
             type="button"
+            className={`admin-nav-item${activeSection === 'enquiries' ? ' is-active' : ''}`}
+            aria-current={activeSection === 'enquiries' ? 'page' : undefined}
+            onClick={() => selectSection('enquiries')}
+          >
+            <Mail size={18} aria-hidden="true" />
+            <span>Enquiries</span>
+            <span className="admin-nav-badge">{enquiries.length}</span>
+          </button>
+
+          <button
+            type="button"
             className={`admin-nav-item${activeSection === 'events' ? ' is-active' : ''}`}
             aria-current={activeSection === 'events' ? 'page' : undefined}
             onClick={() => selectSection('events')}
@@ -1190,6 +1281,146 @@ export default function AdminDashboard() {
         </header>
 
         <main className="admin-container">
+          {/* ENQUIRIES SECTION */}
+          {activeSection === 'enquiries' && (
+            <>
+              <section className="admin-stats" aria-label="Enquiry summary">
+                <div className="admin-stat-card">
+                  <div className="admin-stat-icon"><Mail size={20} /></div>
+                  <div>
+                    <div className="admin-stat-label">Total Enquiries</div>
+                    <div className="admin-stat-value">{enquiryStats.total}</div>
+                  </div>
+                </div>
+                <div className="admin-stat-card">
+                  <div className="admin-stat-icon"><Clock size={20} /></div>
+                  <div>
+                    <div className="admin-stat-label">New</div>
+                    <div className="admin-stat-value">{enquiryStats.fresh}</div>
+                  </div>
+                </div>
+                <div className="admin-stat-card">
+                  <div className="admin-stat-icon"><RefreshCw size={20} /></div>
+                  <div>
+                    <div className="admin-stat-label">Contacted</div>
+                    <div className="admin-stat-value">{enquiryStats.contacted}</div>
+                  </div>
+                </div>
+                <div className="admin-stat-card">
+                  <div className="admin-stat-icon"><CheckCircle2 size={20} /></div>
+                  <div>
+                    <div className="admin-stat-label">Resolved</div>
+                    <div className="admin-stat-value">{enquiryStats.resolved}</div>
+                  </div>
+                </div>
+              </section>
+
+              <section className="admin-panel" aria-label="Enquiries list">
+                <div className="admin-panel-toolbar">
+                  <div className="admin-search-box">
+                    <Search size={15} aria-hidden="true" />
+                    <input
+                      type="search"
+                      placeholder="Search by name, phone, email, topic or ref..."
+                      value={enquirySearch}
+                      onChange={e => setEnquirySearch(e.target.value)}
+                    />
+                  </div>
+                  <div className="admin-filter-group">
+                    {(['all', 'new', 'contacted', 'resolved'] as const).map(status => (
+                      <button
+                        key={status}
+                        type="button"
+                        className={`admin-pill-btn${enquiryStatusFilter === status ? ' is-active' : ''}`}
+                        onClick={() => setEnquiryStatusFilter(status)}
+                      >
+                        {status === 'all' ? 'All' : status.charAt(0).toUpperCase() + status.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {filteredEnquiries.length === 0 ? (
+                  <div className="admin-empty">
+                    <Mail size={26} aria-hidden="true" />
+                    <p>No enquiries match your current filter.</p>
+                  </div>
+                ) : (
+                  <div className="admin-table-wrap">
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Ref</th>
+                          <th>Seeker</th>
+                          <th>Topic</th>
+                          <th>Message</th>
+                          <th>Status</th>
+                          <th>Date</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredEnquiries.map(enq => (
+                          <tr key={enq.id}>
+                            <td>
+                              <span className="admin-ref">{enq.refCode}</span>
+                            </td>
+                            <td>
+                              <div className="admin-cell-primary">{enq.fullName}</div>
+                              <div className="admin-cell-sub">{enq.phone}</div>
+                              {enq.email && <div className="admin-cell-sub">{enq.email}</div>}
+                            </td>
+                            <td>
+                              <span className="admin-badge is-neutral">{enq.topic}</span>
+                            </td>
+                            <td style={{ maxWidth: 320, whiteSpace: 'normal', lineHeight: 1.4 }}>
+                              {enq.message}
+                            </td>
+                            <td>
+                              <select
+                                className="admin-status-select"
+                                value={enq.status}
+                                aria-label={`Status for enquiry ${enq.refCode}`}
+                                onChange={e =>
+                                  void handleEnquiryStatus(enq, e.target.value as EnquiryStatus)
+                                }
+                              >
+                                <option value="new">New</option>
+                                <option value="contacted">Contacted</option>
+                                <option value="resolved">Resolved</option>
+                              </select>
+                            </td>
+                            <td>
+                              <div className="admin-cell-sub">
+                                {new Date(enq.createdAt).toLocaleDateString('en-IN', {
+                                  day: '2-digit',
+                                  month: 'short',
+                                  year: 'numeric',
+                                })}
+                              </div>
+                            </td>
+                            <td>
+                              <div className="admin-row-actions">
+                                <button
+                                  type="button"
+                                  className="admin-icon-btn is-danger"
+                                  aria-label={`Delete enquiry ${enq.refCode}`}
+                                  onClick={() => void handleDeleteEnquiry(enq)}
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+            </>
+          )}
+
           {/* CONSULTATIONS SECTION */}
           {activeSection === 'consultations' && (
             <>
