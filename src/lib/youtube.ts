@@ -179,6 +179,15 @@ function getBestThumbnail(videoId: string): string {
   return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
 }
 
+function normalizeCompactStat(text: string): string {
+  return text
+    .replace(/\s*thousand\b/gi, 'K')
+    .replace(/\s*million\b/gi, 'M')
+    .replace(/\s*billion\b/gi, 'B')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
 function parseStatsFromAccessibility(label?: string): YouTubeChannelStats | null {
   if (!label) return null;
   const parts = label.split(',').map(s => s.trim()).filter(Boolean);
@@ -186,8 +195,8 @@ function parseStatsFromAccessibility(label?: string): YouTubeChannelStats | null
   const vid = parts.find(p => /video/i.test(p));
   if (!sub && !vid) return null;
   return {
-    subscriberText: sub ?? DEFAULT_CHANNEL_STATS.subscriberText,
-    videoCountText: vid ?? DEFAULT_CHANNEL_STATS.videoCountText,
+    subscriberText: sub ? normalizeCompactStat(sub) : DEFAULT_CHANNEL_STATS.subscriberText,
+    videoCountText: vid ? normalizeCompactStat(vid) : DEFAULT_CHANNEL_STATS.videoCountText,
   };
 }
 

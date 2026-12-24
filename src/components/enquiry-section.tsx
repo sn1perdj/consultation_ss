@@ -301,7 +301,10 @@ export default function EnquirySection() {
 
           {/* Right Column: Enquiry Form Card */}
           <div className="enquiry-card">
-            <h3 className="enquiry-card-title">Send an Enquiry</h3>
+            <h3 className="enquiry-card-title">
+              <Send size={18} strokeWidth={2.1} className="enquiry-card-title-icon" aria-hidden="true" />
+              <span>Send an Enquiry</span>
+            </h3>
 
             <form className="enquiry-form" onSubmit={handleSubmit} noValidate>
               <div className="enquiry-form-row">
@@ -404,6 +407,12 @@ export default function EnquirySection() {
               </p>
             </form>
           </div>
+
+          {/* Mobile-only privacy note placed below contact bar */}
+          <p className="enquiry-mobile-privacy">
+            <Lock size={13} strokeWidth={1.9} aria-hidden="true" />
+            <span>Your information is kept private and will be used only to respond to your enquiry.</span>
+          </p>
         </div>
       </div>
     </section>

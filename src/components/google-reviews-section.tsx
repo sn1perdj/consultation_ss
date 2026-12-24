@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import '@/styles/google-reviews.css';
 
@@ -285,6 +285,29 @@ function StarRow({ count = 5, size = 16 }: { count?: number; size?: number }) {
   );
 }
 
+function GoogleColorG({ size = 22 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" aria-hidden="true">
+      <path
+        d="M21.8 12.23c0-.68-.06-1.36-.18-2.02H12v3.83h5.5a4.7 4.7 0 0 1-2.04 3.08v2.56h3.3c1.93-1.78 3.04-4.4 3.04-7.45Z"
+        fill="#4285F4"
+      />
+      <path
+        d="M12 22c2.75 0 5.06-.91 6.75-2.47l-3.3-2.56c-.91.61-2.08.97-3.45.97-2.65 0-4.9-1.79-5.7-4.2H2.89v2.64A10 10 0 0 0 12 22Z"
+        fill="#34A853"
+      />
+      <path
+        d="M6.3 13.74a6 6 0 0 1 0-3.48V7.62H2.89a10 10 0 0 0 0 8.76l3.41-2.64Z"
+        fill="#FBBC05"
+      />
+      <path
+        d="M12 6.06c1.5 0 2.84.51 3.9 1.52l2.92-2.92C17.05 2.99 14.74 2 12 2a10 10 0 0 0-9.11 5.62l3.41 2.64c.8-2.41 3.05-4.2 5.7-4.2Z"
+        fill="#EA4335"
+      />
+    </svg>
+  );
+}
+
 function ReviewCard({ review, isClone = false }: { review: GoogleReview; isClone?: boolean }) {
   return (
     <article
@@ -326,14 +349,97 @@ function ReviewCard({ review, isClone = false }: { review: GoogleReview; isClone
   );
 }
 
+function MobileReviewCard({
+  review,
+  isActive,
+  onClick,
+}: {
+  review: GoogleReview;
+  isActive: boolean;
+  onClick?: () => void;
+}) {
+  return (
+    <article
+      className={`greviews-mcard${isActive ? ' is-active' : ''}`}
+      aria-hidden={!isActive ? true : undefined}
+      onClick={onClick}
+    >
+      <div className="greviews-mcard-head">
+        <div
+          className="greviews-mcard-avatar"
+          style={{ backgroundColor: review.avatarTone }}
+        >
+          <span className="greviews-avatar-initials" aria-hidden="true">
+            {review.initials}
+          </span>
+        </div>
+        <div className="greviews-mcard-reviewer">
+          <h3 className="greviews-mcard-name">{review.name}</h3>
+          <p className="greviews-mcard-meta">{review.meta}</p>
+        </div>
+        <div className="greviews-mcard-verified" aria-label="Verified Google review">
+          <GoogleColorG size={18} />
+        </div>
+      </div>
+
+      <div className="greviews-mcard-rating-row">
+        <StarRow count={review.rating} size={13.5} />
+        <span className="greviews-mcard-time">{review.timeAgo}</span>
+      </div>
+
+      <blockquote className="greviews-mcard-quote">
+        <p>{review.text}</p>
+      </blockquote>
+    </article>
+  );
+}
+
 export default function GoogleReviewsSection() {
   const [isPaused, setIsPaused] = useState(false);
+  const [activeMobileIndex, setActiveMobileIndex] = useState(1);
+  const [isMobilePaused, setIsMobilePaused] = useState(false);
   const trackViewportRef = useRef<HTMLDivElement>(null);
+  const touchStartXRef = useRef<number | null>(null);
 
   const nudge = (direction: -1 | 1) => {
     const el = trackViewportRef.current;
     if (!el) return;
     el.scrollBy({ left: direction * 308, behavior: 'smooth' });
+  };
+
+  const stepMobile = (direction: -1 | 1) => {
+    setActiveMobileIndex(prev => (prev + direction + REVIEWS.length) % REVIEWS.length);
+  };
+
+  useEffect(() => {
+    if (REVIEWS.length <= 1 || isMobilePaused) return;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        setActiveMobileIndex(prev => (prev + 1) % REVIEWS.length);
+      }
+    }, 3500);
+
+    return () => window.clearInterval(timer);
+  }, [isMobilePaused]);
+
+  const handleMobileTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    setIsMobilePaused(true);
+    touchStartXRef.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleMobileTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const startX = touchStartXRef.current;
+    const endX = e.changedTouches[0]?.clientX ?? null;
+    touchStartXRef.current = null;
+    window.setTimeout(() => setIsMobilePaused(false), 2200);
+    if (startX === null || endX === null) return;
+    const delta = endX - startX;
+    if (Math.abs(delta) < 36) return;
+    stepMobile(delta < 0 ? 1 : -1);
   };
 
   return (
@@ -385,7 +491,18 @@ export default function GoogleReviewsSection() {
               <div className="greviews-summary-stars">
                 <StarRow count={5} size={22} />
               </div>
-              <span className="greviews-count-pill">1,200+ Reviews</span>
+              <span className="greviews-count-pill">320+ Reviews</span>
+
+              <a
+                href={GOOGLE_REVIEWS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="greviews-summary-more"
+                aria-label="Read all Google reviews"
+              >
+                <span>More</span>
+                <ArrowRight size={13} strokeWidth={2.3} aria-hidden="true" />
+              </a>
 
               <span className="greviews-summary-divider" aria-hidden="true" />
 
@@ -399,7 +516,7 @@ export default function GoogleReviewsSection() {
               </ul>
             </aside>
 
-            {/* Auto-scrolling infinite track of 12 reviews */}
+            {/* Auto-scrolling infinite track of 12 reviews (desktop/tablet) */}
             <div
               ref={trackViewportRef}
               className="greviews-marquee-viewport"
@@ -415,6 +532,46 @@ export default function GoogleReviewsSection() {
                 {REVIEWS.map(review => (
                   <ReviewCard key={`clone-${review.id}`} review={review} isClone />
                 ))}
+              </div>
+            </div>
+
+            {/* Mobile-only continuous sliding carousel */}
+            <div className="greviews-mobile-carousel">
+              <div
+                className="greviews-mobile-stage"
+                onTouchStart={handleMobileTouchStart}
+                onTouchEnd={handleMobileTouchEnd}
+                onMouseEnter={() => setIsMobilePaused(true)}
+                onMouseLeave={() => setIsMobilePaused(false)}
+              >
+                <div
+                  className="greviews-mobile-track"
+                  style={{ '--active-idx': activeMobileIndex } as React.CSSProperties}
+                >
+                  {REVIEWS.map((review, idx) => (
+                    <MobileReviewCard
+                      key={review.id}
+                      review={review}
+                      isActive={idx === activeMobileIndex}
+                      onClick={() => setActiveMobileIndex(idx)}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="greviews-mobile-controls">
+                <div className="greviews-mobile-dots" aria-label="Review slide indicator">
+                  {REVIEWS.map((review, dotIdx) => (
+                    <button
+                      key={review.id}
+                      type="button"
+                      className={`greviews-mobile-dot${activeMobileIndex === dotIdx ? ' is-active' : ''}`}
+                      aria-label={`Show review ${dotIdx + 1} of ${REVIEWS.length}`}
+                      aria-current={activeMobileIndex === dotIdx ? 'true' : undefined}
+                      onClick={() => setActiveMobileIndex(dotIdx)}
+                    />
+                  ))}
+                </div>
               </div>
             </div>
           </div>

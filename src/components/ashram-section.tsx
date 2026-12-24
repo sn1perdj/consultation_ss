@@ -4,13 +4,16 @@ import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import {
   ArrowRight,
+  BedDouble,
   BookOpen,
   Flame,
   Heart,
+  Leaf,
   MapPin,
   Sparkles,
   SunMedium,
   Users,
+  Utensils,
   X,
 } from 'lucide-react';
 import '@/styles/ashram.css';
@@ -221,6 +224,13 @@ const FEATURES = [
   },
 ] as const;
 
+const MOBILE_FEATURES = [
+  { id: 'halls', line1: 'Meditation', line2: 'Halls', icon: 'meditate' },
+  { id: 'stay', line1: 'Comfortable', line2: 'Stay', icon: 'bed' },
+  { id: 'meals', line1: 'Sattvik', line2: 'Meals', icon: 'utensils' },
+  { id: 'community', line1: 'Satsang', line2: 'Community', icon: 'users' },
+] as const;
+
 export default function AshramSection() {
   const [selectedPhoto, setSelectedPhoto] = useState<AshramPhoto | null>(null);
 
@@ -266,8 +276,10 @@ export default function AshramSection() {
             <span className="ashram-ornament-line" />
           </div>
 
+          <p className="ashram-mobile-eyebrow" aria-hidden="true">Life at</p>
+
           <h2 id="ashram-heading" className="ashram-title">
-            Life at Dhamse Ashram
+            <span className="ashram-title-prefix">Life at </span>Dhamse Ashram
           </h2>
 
           <p className="ashram-subtitle">
@@ -275,7 +287,7 @@ export default function AshramSection() {
           </p>
         </header>
 
-        {/* Bento Gallery Grid */}
+        {/* Bento Gallery Grid (desktop/tablet) */}
         <div className="ashram-grid">
           <div className="ashram-col-side">
             <PhotoTile photo={ASHRAM_PHOTOS.leftTop} onOpen={setSelectedPhoto} />
@@ -289,6 +301,102 @@ export default function AshramSection() {
           <div className="ashram-col-side">
             <PhotoTile photo={ASHRAM_PHOTOS.rightTop} onOpen={setSelectedPhoto} />
             <PhotoTile photo={ASHRAM_PHOTOS.rightBottom} onOpen={setSelectedPhoto} />
+          </div>
+        </div>
+
+        {/* Mobile-only layout matching mobile reference */}
+        <div className="ashram-mobile-layout">
+          <button
+            type="button"
+            className="ashram-mobile-hero"
+            onClick={() => setSelectedPhoto(ASHRAM_PHOTOS.center)}
+            aria-label={`View photo: ${ASHRAM_PHOTOS.center.title}`}
+          >
+            <Image
+              src={ASHRAM_PHOTOS.center.src}
+              alt={ASHRAM_PHOTOS.center.title}
+              fill
+              sizes="100vw"
+              className="ashram-mobile-hero-img"
+            />
+            <span className="ashram-mobile-hero-pin">
+              <MapPin size={13} strokeWidth={2.3} aria-hidden="true" />
+              <span>Dhamse Ashram, Goa</span>
+            </span>
+          </button>
+
+          <ul className="ashram-mobile-cards" aria-label="Ashram highlights">
+            {MOBILE_FEATURES.map(item => (
+              <li key={item.id} className="ashram-mobile-card">
+                <span className="ashram-mobile-card-icon" aria-hidden="true">
+                  {item.icon === 'meditate' && <MeditateIcon />}
+                  {item.icon === 'bed' && <BedDouble size={22} strokeWidth={1.9} />}
+                  {item.icon === 'utensils' && <Utensils size={20} strokeWidth={1.9} />}
+                  {item.icon === 'users' && <Users size={21} strokeWidth={1.9} />}
+                </span>
+                <span className="ashram-mobile-card-label">
+                  {item.line1}
+                  <br />
+                  {item.line2}
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="ashram-mobile-strip">
+            <button
+              type="button"
+              className="ashram-strip-item"
+              onClick={() => setSelectedPhoto(ASHRAM_PHOTOS.leftTop)}
+              aria-label={`View photo: ${ASHRAM_PHOTOS.leftTop.title}`}
+            >
+              <Image
+                src={ASHRAM_PHOTOS.leftTop.src}
+                alt={ASHRAM_PHOTOS.leftTop.title}
+                fill
+                sizes="33vw"
+                className="ashram-strip-img"
+              />
+              <span className="ashram-strip-scrim" aria-hidden="true" />
+              <span className="ashram-strip-label">Satsang</span>
+            </button>
+            <button
+              type="button"
+              className="ashram-strip-item"
+              onClick={() => setSelectedPhoto(ASHRAM_PHOTOS.leftBottom)}
+              aria-label={`View photo: ${ASHRAM_PHOTOS.leftBottom.title}`}
+            >
+              <Image
+                src={ASHRAM_PHOTOS.leftBottom.src}
+                alt={ASHRAM_PHOTOS.leftBottom.title}
+                fill
+                sizes="33vw"
+                className="ashram-strip-img"
+              />
+              <span className="ashram-strip-scrim" aria-hidden="true" />
+              <span className="ashram-strip-label">Abhishek</span>
+            </button>
+            <button
+              type="button"
+              className="ashram-strip-item"
+              onClick={() => setSelectedPhoto(ASHRAM_PHOTOS.rightTop)}
+              aria-label={`View photo: ${ASHRAM_PHOTOS.rightTop.title}`}
+            >
+              <Image
+                src={ASHRAM_PHOTOS.rightTop.src}
+                alt={ASHRAM_PHOTOS.rightTop.title}
+                fill
+                sizes="33vw"
+                className="ashram-strip-img"
+              />
+              <span className="ashram-strip-scrim" aria-hidden="true" />
+              <span className="ashram-strip-label">Healing</span>
+            </button>
+          </div>
+
+          <div className="ashram-mobile-env">
+            <Leaf size={14} strokeWidth={2} aria-hidden="true" />
+            <span>Serene &amp; Green Surroundings &bull; Peaceful &bull; Supportive Environment</span>
           </div>
         </div>
 

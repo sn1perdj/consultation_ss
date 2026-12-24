@@ -239,6 +239,95 @@ function VideoCard({
   );
 }
 
+function MobileVideoCard({
+  video,
+  variant,
+  onPlay,
+  onSelect,
+}: {
+  video: YouTubeVideo;
+  variant: 'prev' | 'active' | 'next';
+  onPlay: (video: YouTubeVideo) => void;
+  onSelect?: () => void;
+}) {
+  const handleCardAction = () => {
+    if (variant === 'active') {
+      onPlay(video);
+    } else if (onSelect) {
+      onSelect();
+    }
+  };
+
+  return (
+    <article
+      className={`yt-mcard is-${variant}`}
+      aria-hidden={variant !== 'active' ? true : undefined}
+    >
+      <button
+        type="button"
+        className="yt-mcard-thumb-btn"
+        onClick={handleCardAction}
+        tabIndex={variant === 'active' ? undefined : -1}
+        aria-label={variant === 'active' ? `Play video: ${video.title}` : `Show video: ${video.title}`}
+      >
+        <div className="yt-mcard-thumb">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={video.thumbnail}
+            alt={video.title}
+            loading={variant === 'active' ? 'eager' : 'lazy'}
+            className="yt-mcard-thumb-img"
+          />
+          <span className="yt-thumb-scrim" aria-hidden="true" />
+          {video.duration && (
+            <span className="yt-mcard-duration">{video.duration}</span>
+          )}
+        </div>
+      </button>
+
+      <div className="yt-mcard-body">
+        <h3 className="yt-mcard-title">
+          <button
+            type="button"
+            className="yt-mcard-title-btn"
+            onClick={handleCardAction}
+            tabIndex={variant === 'active' ? undefined : -1}
+          >
+            {video.title}
+          </button>
+        </h3>
+
+        <div className="yt-mcard-footer">
+          <div className="yt-mcard-mini">
+            {variant === 'active' && <YouTubeRedIcon size={17} />}
+            <div className="yt-mcard-meta">
+              {variant === 'active' && <span className="yt-mcard-channel">Shiva Science</span>}
+              <span className="yt-mcard-stats">
+                {video.viewCountText}
+                {video.viewCountText && video.publishedText ? ' · ' : ''}
+                {video.publishedText}
+              </span>
+            </div>
+          </div>
+
+          {variant === 'active' && (
+            <a
+              href={video.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="yt-mcard-more"
+              aria-label={`Open ${video.title} on YouTube`}
+              title="Open on YouTube"
+            >
+              <MoreVertical size={15} strokeWidth={2} aria-hidden="true" />
+            </a>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
 const POLL_INTERVAL_MS = 5 * 60 * 1000;
 
 export default function YouTubeSection() {
@@ -246,7 +335,11 @@ export default function YouTubeSection() {
   const [stats, setStats] = useState<YouTubeChannelStats>(DEFAULT_CHANNEL_STATS);
   const [isPaused, setIsPaused] = useState(false);
   const [activeVideo, setActiveVideo] = useState<YouTubeVideo | null>(null);
+  const [activeMobileIndex, setActiveMobileIndex] = useState(0);
+  const [mobileDirection, setMobileDirection] = useState<1 | -1>(1);
+  const [isMobilePaused, setIsMobilePaused] = useState(false);
   const scrollViewportRef = useRef<HTMLDivElement>(null);
+  const touchStartXRef = useRef<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -304,11 +397,55 @@ export default function YouTubeSection() {
 
   const latestVideo = videos[0] ?? FALLBACK_YOUTUBE_VIDEOS[0];
   const scrollingVideos = videos.slice(1, 11);
+  const totalMobileVideos = videos.length;
+  const safeMobileIndex = totalMobileVideos > 0 ? activeMobileIndex % totalMobileVideos : 0;
+  const prevMobileVideo =
+    videos[(safeMobileIndex - 1 + totalMobileVideos) % totalMobileVideos] ?? latestVideo;
+  const activeMobileVideo = videos[safeMobileIndex] ?? latestVideo;
+  const nextMobileVideo = videos[(safeMobileIndex + 1) % totalMobileVideos] ?? latestVideo;
 
   const nudge = (direction: -1 | 1) => {
     const el = scrollViewportRef.current;
     if (!el) return;
     el.scrollBy({ left: direction * 290, behavior: 'smooth' });
+  };
+
+  const stepMobile = (direction: -1 | 1) => {
+    if (totalMobileVideos === 0) return;
+    setMobileDirection(direction);
+    setActiveMobileIndex(prev => (prev + direction + totalMobileVideos) % totalMobileVideos);
+  };
+
+  useEffect(() => {
+    if (totalMobileVideos <= 1 || activeVideo || isMobilePaused) return;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        setMobileDirection(1);
+        setActiveMobileIndex(prev => (prev + 1) % totalMobileVideos);
+      }
+    }, 1500);
+
+    return () => window.clearInterval(timer);
+  }, [totalMobileVideos, activeVideo, isMobilePaused]);
+
+  const handleMobileTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    setIsMobilePaused(true);
+    touchStartXRef.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleMobileTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const startX = touchStartXRef.current;
+    const endX = e.changedTouches[0]?.clientX ?? null;
+    touchStartXRef.current = null;
+    window.setTimeout(() => setIsMobilePaused(false), 1800);
+    if (startX === null || endX === null) return;
+    const delta = endX - startX;
+    if (Math.abs(delta) < 36) return;
+    stepMobile(delta < 0 ? 1 : -1);
   };
 
   return (
@@ -459,6 +596,56 @@ export default function YouTubeSection() {
           >
             <ChevronRight size={20} strokeWidth={2.2} aria-hidden="true" />
           </button>
+        </div>
+
+        {/* Mobile-only centered peeking carousel */}
+        <div className="yt-mobile-carousel">
+          <div
+            className={`yt-mobile-stage${mobileDirection < 0 ? ' is-dir-prev' : ' is-dir-next'}`}
+            onTouchStart={handleMobileTouchStart}
+            onTouchEnd={handleMobileTouchEnd}
+            onMouseEnter={() => setIsMobilePaused(true)}
+            onMouseLeave={() => setIsMobilePaused(false)}
+          >
+            <MobileVideoCard
+              key={`prev-${prevMobileVideo.id}`}
+              video={prevMobileVideo}
+              variant="prev"
+              onPlay={setActiveVideo}
+              onSelect={() => stepMobile(-1)}
+            />
+            <MobileVideoCard
+              key={`active-${activeMobileVideo.id}`}
+              video={activeMobileVideo}
+              variant="active"
+              onPlay={setActiveVideo}
+            />
+            <MobileVideoCard
+              key={`next-${nextMobileVideo.id}`}
+              video={nextMobileVideo}
+              variant="next"
+              onPlay={setActiveVideo}
+              onSelect={() => stepMobile(1)}
+            />
+          </div>
+
+          <div className="yt-mobile-controls">
+            <div className="yt-mobile-dots" aria-label="Video slide indicator">
+              {videos.map((video, dotIdx) => (
+                <button
+                  key={video.id}
+                  type="button"
+                  className={`yt-mobile-dot${safeMobileIndex === dotIdx ? ' is-active' : ''}`}
+                  aria-label={`Show video ${dotIdx + 1} of ${totalMobileVideos}`}
+                  aria-current={safeMobileIndex === dotIdx ? 'true' : undefined}
+                  onClick={() => {
+                    setMobileDirection(dotIdx >= safeMobileIndex ? 1 : -1);
+                    setActiveMobileIndex(dotIdx);
+                  }}
+                />
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* Bottom CTA */}
