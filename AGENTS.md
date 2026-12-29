@@ -29,10 +29,30 @@ The Hero section (`src/styles/hero.css`) `h1` is intentionally distinct and larg
 - **Card title**: `16.5px`, `line-height: 1.18`
 - **Card CTA button**: `11.5px`, `padding: 8px 15px` (horizontal padding may narrow slightly inside slim stacked cards)
 
-### Core Theme Tokens (`src/app/globals.css`)
-- Heading font: `--font-heading: 'Playfair Display', Georgia, serif`
-- Body font: `'DM Sans', Arial, sans-serif`
-- Palette: `--gold: #b58835`, `--gold-light: #d7b670`, `--text: #221a12`, `--text-muted: #4b3f31`
+### Core Theme Tokens (`src/app/globals.css`, `src/styles/design-system.css`)
+- Heading font: `--font-heading: 'Bricolage Grotesque', 'DM Sans', Arial, sans-serif` (weights `400–700`)
+- Body font: `--font-body: 'DM Sans', Arial, sans-serif` (weights `400–500`)
+- Palette: `--color-ivory: #faf6ef`, `--color-beige: #f2e9dc`, `--color-card: #fffcf7`, `--color-gold: #b58a46`, `--color-gold-btn: #926329`, `--color-text: #392519`, `--color-text-muted: #68594a`, `--color-border: #e5d8c4`
+- Legacy homepage vars retained for compatibility: `--gold: #b58835`, `--gold-light: #d7b670`, `--text: #221a12`, `--text-muted: #4b3f31`, `--max-w-content: 1280px`
+
+### Global Design System (`src/styles/design-system.css`)
+Always use global CSS custom properties and reusable `.ds-*` classes instead of hardcoding font sizes, container widths, or arbitrary spacing:
+- **Fluid Typography (`clamp()`)**:
+  - `--type-display`: `40px → 56px → 72px` (`line-height: 1.1`, `letter-spacing: -0.025em`)
+  - `--type-h1`: `36px → 48px → 56px` (`weight: 500`, `line-height: 1.15`, `letter-spacing: -0.02em`)
+  - `--type-h2`: `28px → 36px → 44px` (`weight: 500`, `line-height: 1.2`, `letter-spacing: -0.015em`)
+  - `--type-h3`: `24px → 28px → 32px` (`weight: 500–600`, `line-height: 1.25`)
+  - `--type-h4`: `20px → 22px → 24px` (`weight: 600`, `line-height: 1.3`)
+  - `--type-h5`: `16px → 18px → 20px` (`weight: 600`, `line-height: 1.4`)
+  - `--type-body-lg`: `16px → 17px → 18px` (`line-height: 1.65`)
+  - `--type-body`: `16px` (`line-height: 1.6`; form inputs must stay `>= 16px` on mobile)
+  - `--type-supporting`: `14px`, `--type-caption`: `12px`, `--type-eyebrow`: `11px → 12px` (`weight: 600`, `letter-spacing: 0.12em`, uppercase)
+  - One semantic `<h1>` per page.
+- **Global Widths**: `--width-full: 100%`, `--width-wide: 1440px`, `--width-standard: 1280px`, `--width-compact: 960px`, `--width-reading: 720px`, `--width-section-head: 800px`, `--width-desc: 600px`, `--width-modal: 680px`, `--width-modal-sm: 480px`.
+- **Responsive Grid**: Desktop (`>= 1024px`) `12` cols / `48px` padding; Tablet (`768px–1023px`) `8` cols / `32px` padding; Mobile (`< 768px`) `4` cols / `16px` padding; gap `24px` (`16px` mobile).
+- **8-Point Spacing**: Only use `4, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96px` (`--space-*`). Section vertical padding: `80px` desktop / `64px` tablet / `40px` mobile.
+- **Components**: `--control-height: 48px`, `--touch-target-min: 44px`, `--radius-card: 16px` (`12px` mobile), `--radius-btn: 8px`, `--radius-input: 8px`, `--radius-modal: 24px` (`16px` mobile).
+- **Reusable Classes**: `.ds-container`, `.ds-container--wide`, `.ds-container--compact`, `.ds-container--reading`, `.ds-section`, `.ds-section-head`, `.ds-display`, `.ds-h1`–`.ds-h5`, `.ds-eyebrow`, `.ds-body-lg`, `.ds-body`, `.ds-supporting`, `.ds-caption`, `.ds-grid`, `.ds-btn`, `.ds-card`, `.ds-input`, `.ds-modal`, `.ds-modal--sm`.
 
 ### Scoped Edit Rules
 - Always keep edits strictly scoped to the requested section and breakpoint.

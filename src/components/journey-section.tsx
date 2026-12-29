@@ -94,7 +94,7 @@ const JOURNEY_CARDS: JourneyCardData[] = [
       { label: 'Vastu Guidance', icon: Compass },
     ],
     ctaLabel: 'Book a Session',
-    ctaHref: '#consultation',
+    ctaHref: '/consultation',
   },
 ];
 

@@ -1,0 +1,137 @@
+{
+  "settings": {
+    "feeInr": 1,
+    "feeUsd": 1,
+    "reservationDurationMinutes": 60,
+    "maxUploadSizeMb": 10,
+    "maxUploadsPerBooking": 8,
+    "categories": [
+      {
+        "id": "health-wellbeing",
+        "title": "Health & Wellbeing",
+        "description": "Spiritual wellbeing guidance for individuals experiencing health-related concerns."
+      },
+      {
+        "id": "stress-emotional",
+        "title": "Stress & Emotional Balance",
+        "description": "Guidance for stress, anxiety, emotional disturbances and inner balance."
+      },
+      {
+        "id": "family-relationships",
+        "title": "Family & Relationships",
+        "description": "Guidance concerning family conflicts, relationships and personal circumstances."
+      },
+      {
+        "id": "spiritual-growth",
+        "title": "Spiritual Growth",
+        "description": "Guidance related to meditation, sadhana, spiritual development and personal practices."
+      },
+      {
+        "id": "pitru-karmic",
+        "title": "Pitru & Karmic Concerns",
+        "description": "Traditional spiritual guidance concerning ancestral and karmic matters."
+      },
+      {
+        "id": "personal-life",
+        "title": "Personal & Life Guidance",
+        "description": "Individual guidance for challenges, uncertainties and important life situations."
+      }
+    ],
+    "contact": {
+      "whatsappNumber": "+91 9359264077",
+      "whatsappUrl": "https://wa.me/919359264077",
+      "phoneDisplay": "+91 9359264077",
+      "phoneHref": "tel:+919359264077",
+      "email": "connect@shivascience.com"
+    },
+    "policies": {
+      "privacyPolicyUrl": "/consultation#privacy-policy",
+      "termsUrl": "/consultation#terms",
+      "consultationPolicyUrl": "/consultation#consultation-policy",
+      "refundPolicyUrl": "/consultation#refund-policy"
+    },
+    "reviews": []
+  },
+  "bookings": [],
+  "documents": [
+    {
+      "id": "doc_9ed5554363c15540",
+      "bookingRecordId": "",
+      "originalName": "Screenshot 2026-12-26 192405.png",
+      "storedName": "doc_9ed5554363c15540.png",
+      "mimeType": "image/png",
+      "sizeBytes": 9655,
+      "uploadedBy": "client",
+      "scanStatus": "clean",
+      "createdAt": "2026-12-29T14:56:19.234Z"
+    },
+    {
+      "id": "doc_d47d1ec00a945992",
+      "bookingRecordId": "",
+      "originalName": "Screenshot 2026-12-26 194653.png",
+      "storedName": "doc_d47d1ec00a945992.png",
+      "mimeType": "image/png",
+      "sizeBytes": 130759,
+      "uploadedBy": "client",
+      "scanStatus": "clean",
+      "createdAt": "2026-12-29T14:56:19.252Z"
+    },
+    {
+      "id": "doc_c9b26ae78cdb79c3",
+      "bookingRecordId": "",
+      "originalName": "Screenshot 2026-12-29 193234.png",
+      "storedName": "doc_c9b26ae78cdb79c3.png",
+      "mimeType": "image/png",
+      "sizeBytes": 329859,
+      "uploadedBy": "client",
+      "scanStatus": "clean",
+      "createdAt": "2026-12-29T14:56:19.271Z"
+    },
+    {
+      "id": "doc_571ba9d1ca39d5ed",
+      "bookingRecordId": "",
+      "originalName": "Screenshot 2026-12-29 194004.png",
+      "storedName": "doc_571ba9d1ca39d5ed.png",
+      "mimeType": "image/png",
+      "sizeBytes": 56963,
+      "uploadedBy": "client",
+      "scanStatus": "clean",
+      "createdAt": "2026-12-29T14:56:19.289Z"
+    },
+    {
+      "id": "doc_d19afdbd327c11a2",
+      "bookingRecordId": "",
+      "originalName": "Screenshot 2026-12-29 194403.png",
+      "storedName": "doc_d19afdbd327c11a2.png",
+      "mimeType": "image/png",
+      "sizeBytes": 35357,
+      "uploadedBy": "client",
+      "scanStatus": "clean",
+      "createdAt": "2026-12-29T14:56:19.308Z"
+    },
+    {
+      "id": "doc_9b718fc526b2f1c5",
+      "bookingRecordId": "",
+      "originalName": "Screenshot 2026-12-29 194457.png",
+      "storedName": "doc_9b718fc526b2f1c5.png",
+      "mimeType": "image/png",
+      "sizeBytes": 128344,
+      "uploadedBy": "client",
+      "scanStatus": "clean",
+      "createdAt": "2026-12-29T14:56:19.325Z"
+    },
+    {
+      "id": "doc_2e318a44d8671452",
+      "bookingRecordId": "",
+      "originalName": "Screenshot 2026-12-29 194756.png",
+      "storedName": "doc_2e318a44d8671452.png",
+      "mimeType": "image/png",
+      "sizeBytes": 41506,
+      "uploadedBy": "client",
+      "scanStatus": "clean",
+      "createdAt": "2026-12-29T14:56:19.347Z"
+    }
+  ],
+  "otps": [],
+  "outbox": []
+}

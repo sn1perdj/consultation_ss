@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import '@/styles/design-system.css';
 
 export const metadata: Metadata = {
   title: 'Shiva Science — Transform Your Life From Within | P.P. Bhaiyaji',

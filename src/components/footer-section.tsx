@@ -34,9 +34,9 @@ const OFFERING_LINKS: FooterLinkItem[] = [
   { label: 'Chakra Meditation Courses', href: '#kundalini' },
   { label: 'Sadhana & Sacred Wisdom', href: '#meditation' },
   { label: 'Healing Sessions', href: '#healing' },
-  { label: 'Kundali Consultation', href: '#consultation' },
-  { label: 'Vastu Guidance', href: '#consultation' },
-  { label: 'Divine Session', href: '#consultation' },
+  { label: 'Online Consultation', href: '/consultation' },
+  { label: 'Vastu Guidance', href: '/consultation' },
+  { label: 'Divine Session', href: '/consultation' },
 ];
 
 const QUICK_LINKS: FooterLinkItem[] = [
@@ -574,11 +574,13 @@ export default function FooterSection() {
           <span className="footer-bottom-sep" aria-hidden="true" />
 
           <nav className="footer-legal-links" aria-label="Legal">
-            <a href="#privacy-policy" className="footer-legal-link">Privacy Policy</a>
+            <a href="/consultation#privacy-policy" className="footer-legal-link">Privacy Policy</a>
             <span className="footer-legal-pipe" aria-hidden="true">|</span>
-            <a href="#terms" className="footer-legal-link">Terms &amp; Conditions</a>
+            <a href="/consultation#terms" className="footer-legal-link">Terms &amp; Conditions</a>
             <span className="footer-legal-pipe" aria-hidden="true">|</span>
-            <a href="#refund-policy" className="footer-legal-link">Refund Policy</a>
+            <a href="/consultation#consultation-policy" className="footer-legal-link">Consultation Policy</a>
+            <span className="footer-legal-pipe" aria-hidden="true">|</span>
+            <a href="/consultation#refund-policy" className="footer-legal-link">Refund Policy</a>
           </nav>
 
           <span className="footer-bottom-sep" aria-hidden="true" />

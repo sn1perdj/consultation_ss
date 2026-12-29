@@ -271,7 +271,7 @@ export default function Sanctuary() {
             <a href="#about" className="top-nav-link">About</a>
             <a href="#contact" className="top-nav-link">Contact</a>
           </nav>
-          <a href="#consultation" className="consult-btn">Consultation</a>
+          <a href="/consultation" className="consult-btn">Consultation</a>
           <button
             type="button"
             className="mobile-menu-btn"
@@ -312,7 +312,7 @@ export default function Sanctuary() {
             <a href="#healing" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Healing</a>
             <a href="#about" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>About</a>
             <a href="#contact" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Contact</a>
-            <a href="#consultation" className="mobile-nav-consult" onClick={() => setMobileMenuOpen(false)}>Book Consultation</a>
+            <a href="/consultation" className="mobile-nav-consult" onClick={() => setMobileMenuOpen(false)}>Book Consultation</a>
           </nav>
         </div>
       )}
