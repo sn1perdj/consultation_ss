@@ -1,6 +1,8 @@
 /* Hero section grid and left editorial column (Meet P.P. Bhaiyaji) */
 .hero-sanctuary {
   position: relative;
+  z-index: 1;
+  isolation: isolate;
   width: 100%;
   max-width: var(--max-w-content);
   margin: 0 auto;

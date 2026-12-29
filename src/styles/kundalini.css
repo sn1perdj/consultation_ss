@@ -1,4 +1,11 @@
 /* Kundalini Awakening — Stacked Fanned Accordion Cards */
+/* Ensure all Next.js <Image fill> parents always have valid positioning across breakpoints */
+.kundalini-mobile-media,
+.kundalini-mcard-media,
+.kundalini-mcard-spine {
+  position: relative;
+}
+
 .kundalini-section {
   position: relative;
   width: 100%;

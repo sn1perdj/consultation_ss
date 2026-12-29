@@ -28,6 +28,7 @@ import {
   Phone,
   Plus,
   RefreshCw,
+  Search,
   ShieldCheck,
   Sparkles,
   UserCheck,
@@ -351,28 +352,12 @@ export default function ConsultationPage({
               <Link href="/#meditation" className="top-nav-link">Meditation</Link>
               <Link href="/#healing" className="top-nav-link">Healing</Link>
               <Link href="/#about" className="top-nav-link">About</Link>
-              <Link href="/consultation" className="top-nav-link is-active">Consultation</Link>
+              <Link href="/contact" className="top-nav-link">Contact</Link>
             </nav>
 
-            <div className="cp-currency-switch" role="group" aria-label="Select currency">
-              <button
-                type="button"
-                className={`cp-currency-btn${currency === 'INR' ? ' is-active' : ''}`}
-                onClick={() => setCurrency('INR')}
-              >
-                INR
-              </button>
-              <button
-                type="button"
-                className={`cp-currency-btn${currency === 'USD' ? ' is-active' : ''}`}
-                onClick={() => setCurrency('USD')}
-              >
-                USD
-              </button>
-            </div>
-
-            <button type="button" className="cp-header-track" onClick={scrollToTrack}>
-              Track
+            <button type="button" className="header-track-btn" onClick={scrollToTrack}>
+              <Search size={14} strokeWidth={2} aria-hidden="true" />
+              <span>Track Consultation</span>
             </button>
 
             <button
@@ -454,7 +439,7 @@ export default function ConsultationPage({
             <LotusLineArt className="cp-hero-lotus-bg" />
             <Image
               src="/resources/bhaiyaji-full.png"
-              alt="P.P. Bhaiyaji — Shiva Science spiritual consultation guide"
+              alt="Param Pujya Bhaiyaji — Shiva Science spiritual consultation guide"
               width={1059}
               height={1485}
               sizes="(max-width: 767px) 220px, 400px"
@@ -462,7 +447,11 @@ export default function ConsultationPage({
               priority
             />
             <div className="cp-hero-caption">
-              <strong>P.P. Bhaiyaji</strong> · Shiva Science, Goa
+              <span className="cp-hero-caption-accent" aria-hidden="true" />
+              <span className="cp-hero-caption-text">
+                <strong>Param Pujya Bhaiyaji</strong>
+                <span>Shiva Science · Goa</span>
+              </span>
             </div>
           </div>
         </div>

@@ -3,13 +3,17 @@
 :root {
   --font-heading: 'Bricolage Grotesque', 'DM Sans', Arial, sans-serif;
   --font-body: 'DM Sans', Arial, sans-serif;
-  --bg: #faf6f0;
-  --bg-glow: #fffdfb;
-  --gold: #b58835;
-  --gold-light: #d7b670;
-  --gold-border: rgba(181, 136, 53, 0.34);
-  --text: #221a12;
-  --text-muted: #4b3f31;
+  --bg: #f8f5ee;
+  --bg-glow: #ffffff;
+  --olive: #35452d;
+  --olive-hover: #283622;
+  --sage: #e7ebdd;
+  --gold: #b49a60;
+  --gold-light: #cbb582;
+  --gold-border: rgba(180, 154, 96, 0.42);
+  --text: #252820;
+  --text-muted: #64685f;
+  --border-soft: #dcddd2;
   --max-w-content: 1280px;
 }
 
@@ -26,7 +30,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: 'DM Sans', Arial, sans-serif;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 a {
@@ -54,8 +58,8 @@ a:focus-visible {
   position: relative;
   min-height: 100svh;
   background:
-    radial-gradient(ellipse 58% 66% at 64% 44%, #fffdf9 0%, #fcf5ed 46%, #f6ede4 100%);
-  overflow: hidden;
+    radial-gradient(ellipse 58% 66% at 64% 44%, #ffffff 0%, #f8f5ee 54%, #eff2e8 100%);
+  overflow-x: clip;
 }
 
 @keyframes fade-in-slow {

@@ -61,10 +61,10 @@ export function defaultSettings(): Omit<ConsultationSettings, 'integrations'> {
       email: 'connect@shivascience.com',
     },
     policies: {
-      privacyPolicyUrl: '/consultation#privacy-policy',
-      termsUrl: '/consultation#terms',
-      consultationPolicyUrl: '/consultation#consultation-policy',
-      refundPolicyUrl: '/consultation#refund-policy',
+      privacyPolicyUrl: '/privacy-policy',
+      termsUrl: '/terms',
+      consultationPolicyUrl: '/consultation-policy',
+      refundPolicyUrl: '/refund-policy',
     },
     reviews: [],
   };

@@ -32,8 +32,16 @@ The Hero section (`src/styles/hero.css`) `h1` is intentionally distinct and larg
 ### Core Theme Tokens (`src/app/globals.css`, `src/styles/design-system.css`)
 - Heading font: `--font-heading: 'Bricolage Grotesque', 'DM Sans', Arial, sans-serif` (weights `400–700`)
 - Body font: `--font-body: 'DM Sans', Arial, sans-serif` (weights `400–500`)
-- Palette: `--color-ivory: #faf6ef`, `--color-beige: #f2e9dc`, `--color-card: #fffcf7`, `--color-gold: #b58a46`, `--color-gold-btn: #926329`, `--color-text: #392519`, `--color-text-muted: #68594a`, `--color-border: #e5d8c4`
-- Legacy homepage vars retained for compatibility: `--gold: #b58835`, `--gold-light: #d7b670`, `--text: #221a12`, `--text-muted: #4b3f31`, `--max-w-content: 1280px`
+- **Primary Colour Palette (Default Website Theme)**:
+  - **Warm Ivory** (Main website background): `--color-ivory: #F8F5EE`
+  - **Deep Olive** (Primary buttons, links, active navigation): `--color-olive: #35452D` (hover `#283622`)
+  - **Soft Sage** (Alternate section backgrounds): `--color-sage: #E7EBDD`
+  - **Antique Gold** (Icons, decorative accents): `--color-gold: #B49A60`
+  - **Charcoal** (Headings and primary text): `--color-text: #252820`
+  - **Muted Grey** (Secondary text): `--color-text-muted: #64685F`
+  - **White** (Cards, forms and popups): `--color-card: #FFFFFF`
+  - **Soft Border** (Dividers and card borders): `--color-border: #DCDDD2`
+- Compatibility aliases retained in `design-system.css`: `--color-beige` → `var(--color-sage)`, `--color-gold-btn` → `var(--color-olive)`, `--max-w-content: 1280px`.
 
 ### Global Design System (`src/styles/design-system.css`)
 Always use global CSS custom properties and reusable `.ds-*` classes instead of hardcoding font sizes, container widths, or arbitrary spacing:

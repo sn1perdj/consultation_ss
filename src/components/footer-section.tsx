@@ -44,7 +44,7 @@ const QUICK_LINKS: FooterLinkItem[] = [
   { label: 'Registration', href: '#events' },
   { label: 'Accommodation', href: '#events' },
   { label: 'Store', href: '#journey' },
-  { label: 'Contact & Location', href: '#contact' },
+  { label: 'Contact & Location', href: '/contact' },
   { label: 'FAQ', href: '#events' },
 ];
 
@@ -574,13 +574,13 @@ export default function FooterSection() {
           <span className="footer-bottom-sep" aria-hidden="true" />
 
           <nav className="footer-legal-links" aria-label="Legal">
-            <a href="/consultation#privacy-policy" className="footer-legal-link">Privacy Policy</a>
+            <a href="/privacy-policy" className="footer-legal-link">Privacy Policy</a>
             <span className="footer-legal-pipe" aria-hidden="true">|</span>
-            <a href="/consultation#terms" className="footer-legal-link">Terms &amp; Conditions</a>
+            <a href="/terms" className="footer-legal-link">Terms &amp; Conditions</a>
             <span className="footer-legal-pipe" aria-hidden="true">|</span>
-            <a href="/consultation#consultation-policy" className="footer-legal-link">Consultation Policy</a>
+            <a href="/consultation-policy" className="footer-legal-link">Consultation Policy</a>
             <span className="footer-legal-pipe" aria-hidden="true">|</span>
-            <a href="/consultation#refund-policy" className="footer-legal-link">Refund Policy</a>
+            <a href="/refund-policy" className="footer-legal-link">Refund Policy</a>
           </nav>
 
           <span className="footer-bottom-sep" aria-hidden="true" />

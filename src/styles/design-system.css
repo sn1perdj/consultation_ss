@@ -70,16 +70,21 @@
   --icon-md: 24px;
   --icon-feature: 40px;
 
-  /* Palette Tokens */
-  --color-ivory: #faf6ef;
-  --color-beige: #f2e9dc;
-  --color-card: #fffcf7;
-  --color-gold: #b58a46;
-  --color-gold-btn: #926329;
-  --color-gold-btn-hover: #7a501e;
-  --color-text: #392519;
-  --color-text-muted: #68594a;
-  --color-border: #e5d8c4;
+  /* Primary Palette Tokens (Default Website Theme) */
+  --color-ivory: #f8f5ee;          /* Warm Ivory — Main website background */
+  --color-olive: #35452d;          /* Deep Olive — Primary buttons, links, active nav */
+  --color-olive-hover: #283622;
+  --color-sage: #e7ebdd;           /* Soft Sage — Alternate section backgrounds */
+  --color-gold: #b49a60;           /* Antique Gold — Icons, decorative accents */
+  --color-text: #252820;           /* Charcoal — Headings and primary text */
+  --color-text-muted: #64685f;     /* Muted Grey — Secondary text */
+  --color-card: #ffffff;           /* White — Cards, forms and popups */
+  --color-border: #dcddd2;         /* Soft Border — Dividers and card borders */
+
+  /* Compatibility aliases */
+  --color-beige: var(--color-sage);
+  --color-gold-btn: var(--color-olive);
+  --color-gold-btn-hover: var(--color-olive-hover);
 }
 
 @media (max-width: 1023px) {
