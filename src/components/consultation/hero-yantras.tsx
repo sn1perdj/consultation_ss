@@ -23,21 +23,22 @@ function YantraDust({ variant }: { variant: 'mm' | 'sri' }) {
         </filter>
       </defs>
       {Array.from({ length: 26 }, (_, i) => {
-        // Stable scattered positions avoid hydration differences while each mote has its own path.
+        // Round computed values so SSR and client serialize identical attributes.
+        const round = (value: number) => Number(value.toFixed(2));
         const angle = i * 2.39996 + (variant === 'mm' ? 0 : 0.8);
         const radius = Math.sqrt((i + 0.5) / 26) * 75;
         const style = {
-          '--dust-x': `${Math.sin(i * 4.7) * 22}px`,
-          '--dust-y': `${Math.cos(i * 3.1) * 26}px`,
-          animationDuration: `${4.5 + (i % 7) * 0.7}s`,
-          animationDelay: `${-i * 0.63}s`,
+          '--dust-x': `${round(Math.sin(i * 4.7) * 22)}px`,
+          '--dust-y': `${round(Math.cos(i * 3.1) * 26)}px`,
+          animationDuration: `${round(4.5 + (i % 7) * 0.7)}s`,
+          animationDelay: `${round(-i * 0.63)}s`,
         } as CSSProperties;
 
         return (
           <g key={i} className="cp-yantra-dust" style={style}>
             <circle
-              cx={180 + Math.cos(angle) * radius}
-              cy={180 + Math.sin(angle) * radius}
+              cx={round(180 + Math.cos(angle) * radius)}
+              cy={round(180 + Math.sin(angle) * radius)}
               r={i % 4 === 0 ? 1.5 : 0.85}
               fill={i % 3 === 0 ? '#FFFFFF' : tint}
               filter={`url(#${variant}DustGlow)`}

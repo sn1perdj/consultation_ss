@@ -108,39 +108,45 @@ const FAQ_ITEMS = [
 
 const JOURNEY_STEPS = [
   {
-    num: 'Step 01',
-    title: 'Submit Your Details',
-    desc: 'Provide personal information, describe concerns, add questions and upload relevant supporting documents.',
+    num: '01',
+    meta: 'Takes ~3 min',
+    title: 'Share Your Details',
+    desc: 'Tell us about your concerns, list your questions, and upload any relevant reports or supporting files.',
     icon: FileText,
   },
   {
-    num: 'Step 02',
+    num: '02',
+    meta: 'Instant Booking ID',
     title: 'Complete Payment',
-    desc: 'Complete secure payment and receive a unique Booking ID.',
+    desc: 'Complete secure online payment and receive your unique Booking ID immediately in your email.',
     icon: CreditCard,
   },
   {
-    num: 'Step 03',
-    title: 'Appointment Scheduling',
-    desc: 'Our team reviews your booking and shares your appointment date, time and Google Meet link.',
+    num: '03',
+    meta: 'Scheduled by team',
+    title: 'Get Your Slot',
+    desc: 'Our team reviews your submission and sends your confirmed date, time, and private Google Meet link.',
     icon: Calendar,
   },
   {
-    num: 'Step 04',
+    num: '04',
+    meta: 'Private 1-to-1',
     title: 'Attend Consultation',
-    desc: 'Join your private Google Meet session and discuss your concerns.',
+    desc: 'Join your confidential Google Meet session and speak through every concern without rushing.',
     icon: Video,
   },
   {
-    num: 'Step 05',
+    num: '05',
+    meta: 'Within 48 hours',
     title: 'Receive Your Report',
-    desc: 'Access your personalised consultation report within 48 hours after completion.',
+    desc: 'Access your personalised written consultation report with clear guidance in your private portal.',
     icon: FileCheck2,
   },
   {
-    num: 'Step 06',
-    title: 'Continue Your Follow-ups',
-    desc: 'Submit unlimited follow-up questions through your consultation portal.',
+    num: '06',
+    meta: 'Unlimited access',
+    title: 'Ongoing Follow-ups',
+    desc: 'Return anytime to ask follow-up questions related to your consultation through your portal.',
     icon: MessageCircle,
   },
 ] as const;
@@ -229,6 +235,49 @@ const DEFAULT_GUIDANCE_DETAIL: GuidanceDetailMeta = {
 
 function getGuidanceDetail(id: string): GuidanceDetailMeta {
   return GUIDANCE_DETAIL_MAP[id] ?? DEFAULT_GUIDANCE_DETAIL;
+}
+
+function LotusHeaderMark() {
+  return (
+    <svg viewBox="0 0 48 28" width="42" height="24" fill="none" aria-hidden="true">
+      <path
+        d="M24 3 C20.2 9.2, 19.8 16.4, 24 22.8 C28.2 16.4, 27.8 9.2, 24 3 Z"
+        stroke="url(#cpLotusGold)"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M22.2 22.4 C16.2 19.4, 13.4 13.8, 13.4 7.8 C17.4 10.6, 20.6 15.6, 22.2 22.4 Z"
+        stroke="url(#cpLotusGold)"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M25.8 22.4 C31.8 19.4, 34.6 13.8, 34.6 7.8 C30.6 10.6, 27.4 15.6, 25.8 22.4 Z"
+        stroke="url(#cpLotusGold)"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M20.6 23.2 C13.2 22.6, 7.6 19, 4.8 13.6 C10.6 14.4, 16 17.6, 20.6 23.2 Z"
+        stroke="url(#cpLotusGold)"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M27.4 23.2 C34.8 22.6, 40.4 19, 43.2 13.6 C37.4 14.4, 32 17.6, 27.4 23.2 Z"
+        stroke="url(#cpLotusGold)"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+      <defs>
+        <linearGradient id="cpLotusGold" x1="24" y1="3" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#d7b670" />
+          <stop offset="100%" stopColor="#a87523" />
+        </linearGradient>
+      </defs>
+    </svg>
+  );
 }
 
 function LotusLineArt({ className }: { className?: string }) {
@@ -583,11 +632,11 @@ export default function ConsultationPage({
       {/* SECTION 02 — WHAT CAN WE HELP YOU WITH? */}
       <section className="cp-section cp-section--ivory" aria-labelledby="categories-heading">
         <div className="cp-container">
-          <div className="cp-section-head cp-section-head--center">
-            <div className="cp-eyebrow">
-              <span className="cp-eyebrow-line" aria-hidden="true" />
-              <span>Areas of Guidance</span>
-              <span className="cp-eyebrow-line cp-eyebrow-line--right" aria-hidden="true" />
+          <header className="cp-section-head cp-section-head--center">
+            <div className="cp-ornament" aria-hidden="true">
+              <span className="cp-ornament-line" />
+              <LotusHeaderMark />
+              <span className="cp-ornament-line" />
             </div>
             <h2 id="categories-heading" className="cp-h2">
               Guidance for Every Aspect of Life
@@ -595,7 +644,7 @@ export default function ConsultationPage({
             <p className="cp-lead">
               Explore personalised spiritual guidance for different challenges, concerns and stages of your life.
             </p>
-          </div>
+          </header>
 
           {activeCategory && (
             <div className="cp-guidance-explorer">
@@ -732,92 +781,137 @@ export default function ConsultationPage({
         </div>
       </section>
 
-      {/* SECTION 03 — WHAT YOUR CONSULTATION INCLUDES (Asymmetric Bento) */}
-      <section className="cp-section cp-section--beige" aria-labelledby="includes-heading">
+      {/* SECTION 03 — COMPLETE EXPERIENCE */}
+      <section className="cp-section cp-section--beige cp-exp" aria-labelledby="includes-heading">
         <div className="cp-container">
-          <div className="cp-section-head">
-            <div className="cp-eyebrow">
-              <span className="cp-eyebrow-line" aria-hidden="true" />
-              <span>Complete Experience</span>
+          <header className="cp-section-head cp-section-head--center">
+            <div className="cp-ornament" aria-hidden="true">
+              <span className="cp-ornament-line" />
+              <LotusHeaderMark />
+              <span className="cp-ornament-line" />
             </div>
             <h2 id="includes-heading" className="cp-h2">
               More Than Just a Consultation
             </h2>
             <p className="cp-lead">
-              A complete consultation experience, from understanding your concerns to providing personalised guidance and continued follow-up support.
+              Thoughtful preparation before we meet, unhurried guidance during your session and continued support after.
             </p>
+          </header>
+
+          <div className="cp-exp-chapters" role="list" aria-label="Consultation experience stages">
+            {/* Chapter 01 — Before */}
+            <article className="cp-exp-card" role="listitem">
+              <div className="cp-exp-card-head">
+                <span className="cp-exp-num" aria-hidden="true">01</span>
+                <span className="cp-exp-phase">Before We Meet</span>
+              </div>
+              <div className="cp-exp-card-body">
+                <div className="cp-exp-item">
+                  <span className="cp-exp-icon" aria-hidden="true">
+                    <UserCheck size={19} strokeWidth={1.65} />
+                  </span>
+                  <div className="cp-exp-item-copy">
+                    <h3>Personalised Assessment</h3>
+                    <p>
+                      Your submitted concerns, questions and supporting documents are reviewed ahead of time so we begin with full context.
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div className="cp-exp-card-foot">
+                <span className="cp-exp-meta">Reviewed prior to your session</span>
+              </div>
+            </article>
+
+            {/* Chapter 02 — During (Featured Centrepiece) */}
+            <article className="cp-exp-card cp-exp-card--featured" role="listitem">
+              <div className="cp-exp-card-head">
+                <span className="cp-exp-num" aria-hidden="true">02</span>
+                <span className="cp-exp-phase">During Your Session</span>
+              </div>
+              <div className="cp-exp-card-body">
+                <div className="cp-exp-item">
+                  <span className="cp-exp-icon" aria-hidden="true">
+                    <Video size={19} strokeWidth={1.65} />
+                  </span>
+                  <div className="cp-exp-item-copy">
+                    <h3>Private Online Consultation</h3>
+                    <p>
+                      A one-to-one session conducted privately over Google Meet from the comfort of your home.
+                    </p>
+                  </div>
+                </div>
+                <div className="cp-exp-divider" aria-hidden="true" />
+                <div className="cp-exp-item">
+                  <span className="cp-exp-icon" aria-hidden="true">
+                    <Sparkles size={19} strokeWidth={1.65} />
+                  </span>
+                  <div className="cp-exp-item-copy">
+                    <h3>Personalised Guidance</h3>
+                    <p>
+                      Individual guidance and spiritual practices tailored directly to what you discuss together.
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div className="cp-exp-card-foot">
+                <Clock size={15} strokeWidth={1.7} aria-hidden="true" />
+                <span className="cp-exp-meta">Flexible duration — no predetermined time limit</span>
+              </div>
+            </article>
+
+            {/* Chapter 03 — After */}
+            <article className="cp-exp-card" role="listitem">
+              <div className="cp-exp-card-head">
+                <span className="cp-exp-num" aria-hidden="true">03</span>
+                <span className="cp-exp-phase">After Your Session</span>
+              </div>
+              <div className="cp-exp-card-body">
+                <div className="cp-exp-item">
+                  <span className="cp-exp-icon" aria-hidden="true">
+                    <FileCheck2 size={19} strokeWidth={1.65} />
+                  </span>
+                  <div className="cp-exp-item-copy">
+                    <h3>Written Consultation Report</h3>
+                    <p>
+                      Your personalised report delivered inside your private portal within 48 hours of completion.
+                    </p>
+                  </div>
+                </div>
+                <div className="cp-exp-divider" aria-hidden="true" />
+                <div className="cp-exp-item">
+                  <span className="cp-exp-icon" aria-hidden="true">
+                    <InfinityIcon size={19} strokeWidth={1.65} />
+                  </span>
+                  <div className="cp-exp-item-copy">
+                    <h3>Unlimited Follow-up Questions</h3>
+                    <p>
+                      Continue asking questions related to your consultation without any numerical limit.
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div className="cp-exp-card-foot">
+                <span className="cp-exp-meta">Report within 48 hours · Ongoing portal support</span>
+              </div>
+            </article>
           </div>
 
-          <div className="cp-bento">
-            <article className="cp-bento-card cp-bento-card--featured cp-bento-1">
-              <div>
-                <div className="cp-bento-badge">Primary Inclusion</div>
-                <div className="cp-bento-icon"><Video size={22} /></div>
-                <h3 className="cp-bento-title">Private Online Consultation</h3>
-                <p className="cp-bento-desc">
-                  One-to-one consultation conducted privately through Google Meet from the comfort of your home.
+          <div className="cp-exp-portal">
+            <div className="cp-exp-portal-lead">
+              <span className="cp-exp-portal-icon" aria-hidden="true">
+                <Lock size={20} strokeWidth={1.65} />
+              </span>
+              <div className="cp-exp-portal-copy">
+                <h3>Private Consultation Portal</h3>
+                <p>
+                  Appointments, uploaded documents, written reports and follow-up conversations — kept together in one secure place.
                 </p>
               </div>
-            </article>
-
-            <article className="cp-bento-card cp-bento-2">
-              <div className="cp-bento-icon"><UserCheck size={20} /></div>
-              <h3 className="cp-bento-title">Personalised Assessment</h3>
-              <p className="cp-bento-desc">
-                Review of submitted concerns, questions and supporting documents before consultation.
-              </p>
-            </article>
-
-            <article className="cp-bento-card cp-bento-3">
-              <div className="cp-bento-icon"><Clock size={20} /></div>
-              <h3 className="cp-bento-title">Flexible Duration</h3>
-              <p className="cp-bento-desc">
-                No predetermined time limit. Session length depends on the concerns being discussed.
-              </p>
-            </article>
-
-            <article className="cp-bento-card cp-bento-4">
-              <div className="cp-bento-icon"><Sparkles size={20} /></div>
-              <h3 className="cp-bento-title">Personalised Guidance</h3>
-              <p className="cp-bento-desc">
-                Individual guidance and spiritual practices tailored to your consultation.
-              </p>
-            </article>
-
-            <article className="cp-bento-card cp-bento-card--featured cp-bento-5">
-              <div>
-                <div className="cp-bento-badge">Within 48 Hours</div>
-                <div className="cp-bento-icon"><FileCheck2 size={22} /></div>
-                <h3 className="cp-bento-title">Detailed Consultation Report</h3>
-                <p className="cp-bento-desc">
-                  Receive your personalised written report inside your portal within 48 hours after completion of the consultation.
-                </p>
-              </div>
-            </article>
-
-            <article className="cp-bento-card cp-bento-card--featured cp-bento-6">
-              <div>
-                <div className="cp-bento-badge">No Limits</div>
-                <div className="cp-bento-icon"><InfinityIcon size={22} /></div>
-                <h3 className="cp-bento-title">Unlimited Follow-up Questions</h3>
-                <p className="cp-bento-desc">
-                  Continue asking questions related to your consultation through your private portal without a numerical limit.
-                </p>
-              </div>
-            </article>
-
-            <article className="cp-bento-card cp-bento-7">
-              <div className="cp-bento-icon" style={{ marginBottom: 0 }}><Lock size={20} /></div>
-              <div style={{ flex: 1 }}>
-                <h3 className="cp-bento-title">Private Consultation Portal</h3>
-                <p className="cp-bento-desc">
-                  Access appointment details, uploaded documents, consultation reports and follow-up conversations in one secure place.
-                </p>
-              </div>
-              <button type="button" className="cp-btn cp-btn--secondary" onClick={scrollToTrack}>
-                Access Portal
-              </button>
-            </article>
+            </div>
+            <button type="button" className="cp-btn cp-btn--secondary" onClick={scrollToTrack}>
+              Access Portal <ArrowRight size={16} aria-hidden="true" />
+            </button>
           </div>
         </div>
       </section>
@@ -825,11 +919,11 @@ export default function ConsultationPage({
       {/* SECTION 04 — HOW CONSULTATION WORKS (Timeline) */}
       <section className="cp-section cp-section--ivory" aria-labelledby="journey-heading">
         <div className="cp-container">
-          <div className="cp-section-head cp-section-head--center">
-            <div className="cp-eyebrow">
-              <span className="cp-eyebrow-line" aria-hidden="true" />
-              <span>Six Simple Steps</span>
-              <span className="cp-eyebrow-line cp-eyebrow-line--right" aria-hidden="true" />
+          <header className="cp-section-head cp-section-head--center">
+            <div className="cp-ornament" aria-hidden="true">
+              <span className="cp-ornament-line" />
+              <LotusHeaderMark />
+              <span className="cp-ornament-line" />
             </div>
             <h2 id="journey-heading" className="cp-h2">
               Your Consultation Journey
@@ -837,25 +931,42 @@ export default function ConsultationPage({
             <p className="cp-lead">
               A simple process from booking your consultation to receiving personalised guidance and continued support.
             </p>
-          </div>
+          </header>
 
-          <div className="cp-timeline">
-            {JOURNEY_STEPS.map(step => {
+          <ol className="cp-timeline">
+            {JOURNEY_STEPS.map((step, idx) => {
               const Icon = step.icon;
+              const isLast = idx === JOURNEY_STEPS.length - 1;
               return (
-                <div key={step.num} className="cp-step">
-                  <div className="cp-step-node" aria-hidden="true">
-                    <Icon size={20} strokeWidth={1.7} />
+                <li key={step.num} className={`cp-step${isLast ? ' cp-step--final' : ''}`}>
+                  <div className="cp-step-top">
+                    <span className="cp-step-node" aria-hidden="true">
+                      <Icon size={20} strokeWidth={1.75} />
+                    </span>
+                    <span className="cp-step-watermark" aria-hidden="true">
+                      {step.num}
+                    </span>
                   </div>
-                  <div>
-                    <div className="cp-step-num">{step.num}</div>
+
+                  <div className="cp-step-body">
+                    <div className="cp-step-num">Step {step.num}</div>
                     <h3 className="cp-step-title">{step.title}</h3>
                     <p className="cp-step-desc">{step.desc}</p>
                   </div>
-                </div>
+
+                  <div className="cp-step-foot">
+                    <span className="cp-step-meta">
+                      <span className="cp-step-meta-dot" aria-hidden="true" />
+                      {step.meta}
+                    </span>
+                    <span className="cp-step-arrow" aria-hidden="true">
+                      {isLast ? <Sparkles size={14} strokeWidth={1.8} /> : <ArrowRight size={14} strokeWidth={1.8} />}
+                    </span>
+                  </div>
+                </li>
               );
             })}
-          </div>
+          </ol>
 
           <div className="cp-timeline-cta">
             <button type="button" className="cp-btn cp-btn--primary" onClick={() => openBooking()}>
@@ -869,10 +980,10 @@ export default function ConsultationPage({
       <section id="pricing" className="cp-section cp-section--beige" aria-labelledby="pricing-heading">
         <div className="cp-container">
           <div className="cp-pricing-grid">
-            <div>
-              <div className="cp-eyebrow">
-                <span className="cp-eyebrow-line" aria-hidden="true" />
-                <span>Transparent Fee</span>
+            <div className="cp-pricing-intro">
+              <div className="cp-ornament cp-ornament--left" aria-hidden="true">
+                <LotusHeaderMark />
+                <span className="cp-ornament-line" />
               </div>
               <h2 id="pricing-heading" className="cp-h2">
                 One Consultation.
@@ -880,79 +991,114 @@ export default function ConsultationPage({
                 Continued Guidance.
               </h2>
               <p className="cp-lead">
-                A single, straightforward one-time fee covering your private consultation, written report within 48 hours and unlimited follow-up questions in your consultation portal.
+                One straightforward fee covering your private session, personalised written report within 48 hours, and unlimited follow-up questions in your portal.
               </p>
 
               <div className="cp-pricing-points">
                 <div className="cp-pricing-point">
-                  <ShieldCheck size={19} />
-                  <span>Secure online payment — Razorpay for Indian payments and PayPal for international payments.</span>
+                  <span className="cp-pricing-point-icon" aria-hidden="true">
+                    <ShieldCheck size={18} strokeWidth={1.75} />
+                  </span>
+                  <div>
+                    <h3 className="cp-pricing-point-title">Secure Online Checkout</h3>
+                    <p className="cp-pricing-point-desc">
+                      Razorpay for Indian payments and PayPal for international payments.
+                    </p>
+                  </div>
                 </div>
                 <div className="cp-pricing-point">
-                  <Lock size={19} />
-                  <span>Complete payable amount displayed before checkout. No subscriptions, recurring charges or hidden fees.</span>
+                  <span className="cp-pricing-point-icon" aria-hidden="true">
+                    <Lock size={18} strokeWidth={1.75} />
+                  </span>
+                  <div>
+                    <h3 className="cp-pricing-point-title">No Hidden Charges</h3>
+                    <p className="cp-pricing-point-desc">
+                      Full payable amount shown upfront — no subscriptions or recurring fees.
+                    </p>
+                  </div>
                 </div>
                 <div className="cp-pricing-point">
-                  <Info size={19} />
-                  <span>Non-refundable consultation fee, subject to applicable law.</span>
+                  <span className="cp-pricing-point-icon" aria-hidden="true">
+                    <Info size={18} strokeWidth={1.75} />
+                  </span>
+                  <div>
+                    <h3 className="cp-pricing-point-title">Clear Refund Policy</h3>
+                    <p className="cp-pricing-point-desc">
+                      Non-refundable one-time consultation fee, subject to applicable law.
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
 
             <div className="cp-price-card">
-              <div className="cp-price-card-head">
-                <span className="cp-price-label">Personalised Online Consultation</span>
-                <div className="cp-currency-switch" role="group" aria-label="Pricing currency">
-                  <button
-                    type="button"
-                    className={`cp-currency-btn${currency === 'INR' ? ' is-active' : ''}`}
-                    onClick={() => setCurrency('INR')}
-                  >
-                    INR
-                  </button>
-                  <button
-                    type="button"
-                    className={`cp-currency-btn${currency === 'USD' ? ' is-active' : ''}`}
-                    onClick={() => setCurrency('USD')}
-                  >
-                    USD
-                  </button>
+              <div className="cp-price-hero">
+                <div className="cp-price-card-head">
+                  <span className="cp-price-label">
+                    <Sparkles size={12} strokeWidth={2} aria-hidden="true" />
+                    All-Inclusive Consultation
+                  </span>
+                  <div className="cp-currency-switch cp-currency-switch--dark" role="group" aria-label="Pricing currency">
+                    <button
+                      type="button"
+                      className={`cp-currency-btn${currency === 'INR' ? ' is-active' : ''}`}
+                      onClick={() => setCurrency('INR')}
+                    >
+                      INR
+                    </button>
+                    <button
+                      type="button"
+                      className={`cp-currency-btn${currency === 'USD' ? ' is-active' : ''}`}
+                      onClick={() => setCurrency('USD')}
+                    >
+                      USD
+                    </button>
+                  </div>
                 </div>
+
+                <div className="cp-price-amount-row">
+                  <div className="cp-price-amount">{formattedFee}</div>
+                  <span className="cp-price-badge">One-time · {currency}</span>
+                </div>
+                <p className="cp-price-sub">
+                  Private online session, written report &amp; ongoing follow-up portal included.
+                </p>
               </div>
 
-              <div className="cp-price-amount">{formattedFee}</div>
-              <p className="cp-price-sub">One-time consultation fee ({currency}).</p>
+              <div className="cp-price-body">
+                <div className="cp-price-list-title">Everything included</div>
+                <ul className="cp-price-list">
+                  {[
+                    'Personalised assessment',
+                    'Private Google Meet session',
+                    'Flexible session duration',
+                    'Tailored spiritual guidance',
+                    'Written report in 48 hours',
+                    'Unlimited follow-up questions',
+                    'Easy rescheduling requests',
+                    'Private consultation portal',
+                  ].map(item => (
+                    <li key={item}>
+                      <span className="cp-price-check" aria-hidden="true">
+                        <Check size={12} strokeWidth={2.5} />
+                      </span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
 
-              <ul className="cp-price-list">
-                {[
-                  'Personalised assessment',
-                  'Private Google Meet consultation',
-                  'Flexible session duration',
-                  'Personalised spiritual guidance',
-                  'Report within 48 hours',
-                  'Unlimited follow-up questions',
-                  'Rescheduling request facility',
-                  'Secure consultation portal',
-                ].map(item => (
-                  <li key={item}>
-                    <Check size={15} strokeWidth={2.2} />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
+                <button
+                  type="button"
+                  className="cp-btn cp-btn--primary cp-price-cta"
+                  onClick={() => openBooking()}
+                >
+                  Book Consultation <ArrowRight size={16} />
+                </button>
 
-              <button
-                type="button"
-                className="cp-btn cp-btn--primary"
-                style={{ width: '100%' }}
-                onClick={() => openBooking()}
-              >
-                Book Consultation <ArrowRight size={16} />
-              </button>
-
-              <p className="cp-price-note">
-                Detected region: {detectedCountry} · You may switch manually between INR and USD above.
-              </p>
+                <p className="cp-price-note">
+                  Region detected: <strong>{detectedCountry}</strong> · Switch between INR and USD above anytime.
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -963,15 +1109,15 @@ export default function ConsultationPage({
         <div className="cp-container">
           {clientBooking ? (
             <div>
-              <div className="cp-section-head">
-                <div className="cp-eyebrow">
-                  <span className="cp-eyebrow-line" aria-hidden="true" />
-                  <span>Verified Client Portal</span>
+              <header className="cp-section-head">
+                <div className="cp-ornament cp-ornament--left" aria-hidden="true">
+                  <LotusHeaderMark />
+                  <span className="cp-ornament-line" />
                 </div>
                 <h2 id="track-heading" className="cp-h2">
                   Your Consultation, All in One Place
                 </h2>
-              </div>
+              </header>
               <ClientDashboard
                 booking={clientBooking}
                 signedUrls={signedUrls}
@@ -982,31 +1128,36 @@ export default function ConsultationPage({
           ) : (
             <div className="cp-track-grid">
               <div>
-                <div className="cp-eyebrow">
-                  <span className="cp-eyebrow-line" aria-hidden="true" />
-                  <span>Private Client Portal</span>
+                <div className="cp-ornament cp-ornament--left" aria-hidden="true">
+                  <LotusHeaderMark />
+                  <span className="cp-ornament-line" />
                 </div>
                 <h2 id="track-heading" className="cp-h2">
                   Your Consultation, All in One Place
                 </h2>
                 <p className="cp-lead">
-                  Already booked a consultation? Access your appointment, reports, documents and follow-up conversations using your Booking ID.
+                  Already booked? Sign in with your Booking ID to manage your session, download your report, and continue follow-ups securely.
                 </p>
 
                 <div className="cp-portal-features">
                   {[
-                    { label: 'Appointment Details', icon: Calendar },
-                    { label: 'Join Google Meet', icon: Video },
-                    { label: 'Consultation Report', icon: FileCheck2 },
-                    { label: 'Follow-up Questions', icon: MessageCircle },
-                    { label: 'Uploaded Documents', icon: FileText },
-                    { label: 'Rescheduling Requests', icon: RefreshCw },
+                    { label: 'Appointment Details', desc: 'Date, time & slot status', icon: Calendar },
+                    { label: 'Join Google Meet', desc: 'Direct private session link', icon: Video },
+                    { label: 'Consultation Report', desc: 'Delivered within 48 hours', icon: FileCheck2 },
+                    { label: 'Follow-up Questions', desc: 'Unlimited portal messaging', icon: MessageCircle },
+                    { label: 'Uploaded Documents', desc: 'Files stored privately', icon: FileText },
+                    { label: 'Reschedule Requests', desc: 'Request a new time anytime', icon: RefreshCw },
                   ].map(feat => {
                     const Icon = feat.icon;
                     return (
                       <div key={feat.label} className="cp-portal-feat">
-                        <Icon size={17} strokeWidth={1.7} />
-                        <span>{feat.label}</span>
+                        <span className="cp-portal-feat-icon" aria-hidden="true">
+                          <Icon size={17} strokeWidth={1.75} />
+                        </span>
+                        <div className="cp-portal-feat-text">
+                          <span className="cp-portal-feat-title">{feat.label}</span>
+                          <span className="cp-portal-feat-desc">{feat.desc}</span>
+                        </div>
                       </div>
                     );
                   })}
@@ -1014,110 +1165,125 @@ export default function ConsultationPage({
               </div>
 
               <div className="cp-track-card">
-                <h3 style={{ fontFamily: 'var(--cp-font-heading)', fontSize: 25, fontWeight: 400, margin: '0 0 6px' }}>
-                  {otpPhase ? 'Enter Verification Code' : 'Access Consultation'}
-                </h3>
-                <p style={{ fontSize: 13.5, color: '#68594A', margin: '0 0 20px', lineHeight: 1.5 }}>
-                  {otpPhase
-                    ? `We sent a 6-digit verification code to ${trackEmail}.`
-                    : 'Private records require Booking ID and verified email ownership.'}
-                </p>
-
-                {trackError && <div className="cp-alert cp-alert--error">{trackError}</div>}
-                {trackMessage && <div className="cp-alert cp-alert--success">{trackMessage}</div>}
-                {devPreviewOtp && (
-                  <div className="cp-alert cp-alert--info">
-                    <KeyRound size={15} style={{ marginTop: 2, flexShrink: 0 }} />
-                    <span>Dev preview code (email service unset): <strong>{devPreviewOtp}</strong></span>
+                <div className="cp-track-card-head">
+                  <div className="cp-track-card-meta">
+                    <span className="cp-track-card-kicker">
+                      <Lock size={12} strokeWidth={2} aria-hidden="true" />
+                      {otpPhase ? 'Step 2 of 2 · Verification' : 'Encrypted Client Sign-in'}
+                    </span>
+                    <span className="cp-track-card-chip">
+                      <ShieldCheck size={12} strokeWidth={2} aria-hidden="true" />
+                      OTP
+                    </span>
                   </div>
-                )}
+                  <h3 className="cp-track-card-title">
+                    {otpPhase ? 'Enter Verification Code' : 'Access Consultation'}
+                  </h3>
+                  <p className="cp-track-card-sub">
+                    {otpPhase
+                      ? `We sent a 6-digit verification code to ${trackEmail}.`
+                      : 'Private records require your Booking ID and verified email ownership.'}
+                  </p>
+                </div>
 
-                {!otpPhase ? (
-                  <form onSubmit={handleRequestOtp}>
-                    <div className="cp-field">
-                      <label className="cp-label" htmlFor="tr-id">Booking ID</label>
-                      <input
-                        id="tr-id"
-                        className="cp-input"
-                        value={trackBookingId}
-                        onChange={e => setTrackBookingId(e.target.value)}
-                        placeholder="e.g. SSC-2026-A1B2C3"
-                        required
-                      />
+                <div className="cp-track-card-body">
+                  {trackError && <div className="cp-alert cp-alert--error">{trackError}</div>}
+                  {trackMessage && <div className="cp-alert cp-alert--success">{trackMessage}</div>}
+                  {devPreviewOtp && (
+                    <div className="cp-alert cp-alert--info">
+                      <KeyRound size={15} style={{ marginTop: 2, flexShrink: 0 }} />
+                      <span>Dev preview code (email service unset): <strong>{devPreviewOtp}</strong></span>
                     </div>
-                    <div className="cp-field">
-                      <label className="cp-label" htmlFor="tr-email">Registered Email Address</label>
-                      <input
-                        id="tr-email"
-                        type="email"
-                        className="cp-input"
-                        value={trackEmail}
-                        onChange={e => setTrackEmail(e.target.value)}
-                        placeholder="you@example.com"
-                        required
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className="cp-btn cp-btn--primary"
-                      style={{ width: '100%' }}
-                      disabled={trackBusy}
-                    >
-                      {trackBusy ? 'Sending Code…' : 'Access Consultation'}
-                    </button>
-                    <div style={{ textAlign: 'center', marginTop: 12 }}>
+                  )}
+
+                  {!otpPhase ? (
+                    <form onSubmit={handleRequestOtp}>
+                      <div className="cp-field">
+                        <label className="cp-label" htmlFor="tr-id">Booking ID</label>
+                        <input
+                          id="tr-id"
+                          className="cp-input"
+                          value={trackBookingId}
+                          onChange={e => setTrackBookingId(e.target.value)}
+                          placeholder="e.g. SSC-2026-A1B2C3"
+                          required
+                        />
+                      </div>
+                      <div className="cp-field">
+                        <label className="cp-label" htmlFor="tr-email">Registered Email Address</label>
+                        <input
+                          id="tr-email"
+                          type="email"
+                          className="cp-input"
+                          value={trackEmail}
+                          onChange={e => setTrackEmail(e.target.value)}
+                          placeholder="you@example.com"
+                          required
+                        />
+                      </div>
                       <button
-                        type="button"
-                        className="cp-btn cp-btn--ghost"
-                        style={{ minHeight: 36, fontSize: 13 }}
-                        onClick={() => {
-                          setRecoverOpen(true);
-                          setRecoverMsg('');
-                        }}
+                        type="submit"
+                        className="cp-btn cp-btn--primary cp-track-cta"
+                        disabled={trackBusy}
                       >
-                        Forgot Booking ID?
+                        {trackBusy ? 'Sending Code…' : 'Send Verification Code'}
+                        {!trackBusy && <ArrowRight size={16} />}
                       </button>
-                    </div>
-                  </form>
-                ) : (
-                  <form onSubmit={handleVerifyOtp}>
-                    <div className="cp-field">
-                      <label className="cp-label" htmlFor="tr-otp">6-Digit Verification Code</label>
-                      <input
-                        id="tr-otp"
-                        className="cp-input"
-                        inputMode="numeric"
-                        maxLength={6}
-                        value={otpCode}
-                        onChange={e => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                        placeholder="123456"
-                        required
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className="cp-btn cp-btn--primary"
-                      style={{ width: '100%' }}
-                      disabled={trackBusy}
-                    >
-                      {trackBusy ? 'Verifying…' : 'Verify & Open Dashboard'}
-                    </button>
-                    <div style={{ textAlign: 'center', marginTop: 10 }}>
+                      <div className="cp-track-foot">
+                        <button
+                          type="button"
+                          className="cp-btn cp-btn--ghost cp-track-link"
+                          onClick={() => {
+                            setRecoverOpen(true);
+                            setRecoverMsg('');
+                          }}
+                        >
+                          Forgot Booking ID?
+                        </button>
+                        <p className="cp-track-note">
+                          One-time verification keeps your records strictly private.
+                        </p>
+                      </div>
+                    </form>
+                  ) : (
+                    <form onSubmit={handleVerifyOtp}>
+                      <div className="cp-field">
+                        <label className="cp-label" htmlFor="tr-otp">6-Digit Verification Code</label>
+                        <input
+                          id="tr-otp"
+                          className="cp-input cp-track-otp-input"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={otpCode}
+                          onChange={e => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                          placeholder="123456"
+                          required
+                        />
+                      </div>
                       <button
-                        type="button"
-                        className="cp-btn cp-btn--ghost"
-                        style={{ minHeight: 36, fontSize: 13 }}
-                        onClick={() => {
-                          setOtpPhase(false);
-                          setOtpCode('');
-                          setTrackError('');
-                        }}
+                        type="submit"
+                        className="cp-btn cp-btn--primary cp-track-cta"
+                        disabled={trackBusy}
                       >
-                        Use a different Booking ID
+                        {trackBusy ? 'Verifying…' : 'Verify & Open Dashboard'}
+                        {!trackBusy && <ArrowRight size={16} />}
                       </button>
-                    </div>
-                  </form>
-                )}
+                      <div className="cp-track-foot">
+                        <button
+                          type="button"
+                          className="cp-btn cp-btn--ghost cp-track-link"
+                          onClick={() => {
+                            setOtpPhase(false);
+                            setOtpCode('');
+                            setTrackError('');
+                          }}
+                        >
+                          Use a different Booking ID
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </div>
               </div>
             </div>
           )}
@@ -1129,12 +1295,16 @@ export default function ConsultationPage({
         <section className="cp-section cp-section--beige" aria-labelledby="reviews-heading">
           <div className="cp-container">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, marginBottom: 32, flexWrap: 'wrap' }}>
-              <div className="cp-section-head" style={{ marginBottom: 0 }}>
+              <header className="cp-section-head" style={{ marginBottom: 0 }}>
+                <div className="cp-ornament cp-ornament--left" aria-hidden="true">
+                  <LotusHeaderMark />
+                  <span className="cp-ornament-line" />
+                </div>
                 <h2 id="reviews-heading" className="cp-h2">Experiences Shared by Our Seekers</h2>
                 <p className="cp-lead">
                   Read experiences shared by individuals who have received consultation and spiritual guidance.
                 </p>
-              </div>
+              </header>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button
                   type="button"
@@ -1201,32 +1371,41 @@ export default function ConsultationPage({
       {/* SECTION 08 — FAQ */}
       <section id="faq" className="cp-section cp-section--ivory" aria-labelledby="faq-heading">
         <div className="cp-container">
-          <div className="cp-section-head cp-section-head--center">
-            <div className="cp-eyebrow">
-              <span className="cp-eyebrow-line" aria-hidden="true" />
-              <span>Common Questions</span>
-              <span className="cp-eyebrow-line cp-eyebrow-line--right" aria-hidden="true" />
+          <header className="cp-section-head cp-section-head--center">
+            <div className="cp-ornament" aria-hidden="true">
+              <span className="cp-ornament-line" />
+              <LotusHeaderMark />
+              <span className="cp-ornament-line" />
             </div>
             <h2 id="faq-heading" className="cp-h2">Frequently Asked Questions</h2>
-          </div>
+            <p className="cp-lead">
+              Clear answers about booking, sessions, reports, rescheduling, and ongoing follow-up support.
+            </p>
+          </header>
 
           <div className="cp-faq-grid">
             {FAQ_ITEMS.map((item, idx) => {
               const isOpen = openFaq === idx;
+              const numLabel = String(idx + 1).padStart(2, '0');
               return (
-                <div key={item.q} className="cp-faq-item">
+                <div key={item.q} className={`cp-faq-item${isOpen ? ' is-open' : ''}`}>
                   <button
                     type="button"
                     className="cp-faq-trigger"
                     aria-expanded={isOpen}
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
                   >
-                    <span>{item.q}</span>
+                    <span className="cp-faq-num" aria-hidden="true">{numLabel}</span>
+                    <span className="cp-faq-question">{item.q}</span>
                     <span className="cp-faq-icon" aria-hidden="true">
-                      {isOpen ? <Minus size={18} /> : <Plus size={18} />}
+                      {isOpen ? <Minus size={15} strokeWidth={2.2} /> : <Plus size={15} strokeWidth={2.2} />}
                     </span>
                   </button>
-                  {isOpen && <div className="cp-faq-answer">{item.a}</div>}
+                  {isOpen && (
+                    <div className="cp-faq-answer">
+                      <p>{item.a}</p>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -1237,15 +1416,17 @@ export default function ConsultationPage({
       {/* SECTION 09 — CONTACT & ASSISTANCE */}
       <section id="contact-assistance" className="cp-section cp-section--beige cp-contact-band" aria-labelledby="contact-heading">
         <div className="cp-container">
-          <div className="cp-eyebrow">
-            <span className="cp-eyebrow-line" aria-hidden="true" />
-            <span>Need Assistance</span>
-            <span className="cp-eyebrow-line cp-eyebrow-line--right" aria-hidden="true" />
-          </div>
-          <h2 id="contact-heading" className="cp-h2">Need Help Before Booking?</h2>
-          <p className="cp-lead" style={{ maxWidth: 560, marginInline: 'auto' }}>
-            Connect with the Shiva Science team for assistance regarding consultation bookings, payments, scheduling or accessing your consultation portal.
-          </p>
+          <header className="cp-section-head cp-section-head--center">
+            <div className="cp-ornament" aria-hidden="true">
+              <span className="cp-ornament-line" />
+              <LotusHeaderMark />
+              <span className="cp-ornament-line" />
+            </div>
+            <h2 id="contact-heading" className="cp-h2">Need Help Before Booking?</h2>
+            <p className="cp-lead">
+              Reach out to the Shiva Science team for help with bookings, payments, scheduling, or accessing your private portal.
+            </p>
+          </header>
 
           <div className="cp-contact-actions">
             <a
@@ -1254,27 +1435,60 @@ export default function ConsultationPage({
               rel="noopener noreferrer"
               className="cp-contact-card"
             >
-              <MessageCircle size={20} />
-              <span className="cp-contact-card-text">
+              <div className="cp-contact-card-top">
+                <span className="cp-contact-card-icon" aria-hidden="true">
+                  <MessageCircle size={20} strokeWidth={1.75} />
+                </span>
+                <span className="cp-contact-card-arrow" aria-hidden="true">
+                  <ArrowRight size={15} strokeWidth={1.85} />
+                </span>
+              </div>
+              <div className="cp-contact-card-text">
                 <strong>WhatsApp</strong>
-                <span>{settings.contact.whatsappNumber}</span>
-              </span>
+                <span className="cp-contact-card-desc">Fast replies for booking &amp; slot help</span>
+              </div>
+              <div className="cp-contact-card-foot">
+                <span className="cp-contact-card-value">{settings.contact.whatsappNumber}</span>
+                <span className="cp-contact-card-cta">Chat now</span>
+              </div>
             </a>
 
             <a href={settings.contact.phoneHref} className="cp-contact-card">
-              <Phone size={20} />
-              <span className="cp-contact-card-text">
+              <div className="cp-contact-card-top">
+                <span className="cp-contact-card-icon" aria-hidden="true">
+                  <Phone size={20} strokeWidth={1.75} />
+                </span>
+                <span className="cp-contact-card-arrow" aria-hidden="true">
+                  <ArrowRight size={15} strokeWidth={1.85} />
+                </span>
+              </div>
+              <div className="cp-contact-card-text">
                 <strong>Phone Call</strong>
-                <span>{settings.contact.phoneDisplay}</span>
-              </span>
+                <span className="cp-contact-card-desc">Speak directly with our support team</span>
+              </div>
+              <div className="cp-contact-card-foot">
+                <span className="cp-contact-card-value">{settings.contact.phoneDisplay}</span>
+                <span className="cp-contact-card-cta">Call now</span>
+              </div>
             </a>
 
             <a href={`mailto:${settings.contact.email}`} className="cp-contact-card">
-              <Mail size={20} />
-              <span className="cp-contact-card-text">
+              <div className="cp-contact-card-top">
+                <span className="cp-contact-card-icon" aria-hidden="true">
+                  <Mail size={20} strokeWidth={1.75} />
+                </span>
+                <span className="cp-contact-card-arrow" aria-hidden="true">
+                  <ArrowRight size={15} strokeWidth={1.85} />
+                </span>
+              </div>
+              <div className="cp-contact-card-text">
                 <strong>Email</strong>
-                <span>{settings.contact.email}</span>
-              </span>
+                <span className="cp-contact-card-desc">Detailed enquiries &amp; document help</span>
+              </div>
+              <div className="cp-contact-card-foot">
+                <span className="cp-contact-card-value">{settings.contact.email}</span>
+                <span className="cp-contact-card-cta">Send email</span>
+              </div>
             </a>
           </div>
         </div>
