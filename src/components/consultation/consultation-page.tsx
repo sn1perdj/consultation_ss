@@ -39,6 +39,7 @@ import {
 import FooterSection from '@/components/footer-section';
 import BookingModal, { type BookingSuccessData } from '@/components/consultation/booking-modal';
 import ClientDashboard from '@/components/consultation/client-dashboard';
+import HeroYantras from '@/components/consultation/hero-yantras';
 import {
   formatConsultationFee,
   type ConsultationCurrency,
@@ -153,6 +154,83 @@ function CategoryIcon({ id }: { id: string }) {
   return <Compass size={21} strokeWidth={1.7} />;
 }
 
+interface GuidanceDetailMeta {
+  subtitle: string;
+  highlights: readonly [string, string, string];
+  preparation: string;
+}
+
+const GUIDANCE_DETAIL_MAP: Record<string, GuidanceDetailMeta> = {
+  'health-wellbeing': {
+    subtitle: 'Holistic energy & vitality',
+    highlights: [
+      'Spiritual perspective on recurring or prolonged health challenges',
+      'Energetic imbalances and supportive daily practices',
+      'Complementary sadhana alongside your ongoing medical care',
+    ],
+    preparation: 'You may upload relevant medical summaries or notes when booking.',
+  },
+  'stress-emotional': {
+    subtitle: 'Inner calm & resilience',
+    highlights: [
+      'Root spiritual factors behind persistent anxiety or restlessness',
+      'Grounding practices to restore emotional steadiness',
+      'Personalised guidance for mental clarity and peaceful sleep',
+    ],
+    preparation: 'Share what triggers your stress or how long you have felt unsettled.',
+  },
+  'family-relationships': {
+    subtitle: 'Harmony & understanding',
+    highlights: [
+      'Navigating recurring misunderstandings or household disharmony',
+      'Spiritual insight into interpersonal dynamics and responsibilities',
+      'Constructive steps toward patience, clarity and peace at home',
+    ],
+    preparation: 'Briefly describe the relationship context and your key questions.',
+  },
+  'spiritual-growth': {
+    subtitle: 'Meditation & sadhana path',
+    highlights: [
+      'Deepening your meditation, mantra or daily spiritual discipline',
+      'Understanding inner experiences and subtle energetic shifts',
+      'Structured next steps tailored to your current stage of practice',
+    ],
+    preparation: 'Mention any current practices, mantras or meditation routines.',
+  },
+  'pitru-karmic': {
+    subtitle: 'Ancestral & karmic clarity',
+    highlights: [
+      'Traditional spiritual insight into ancestral and karmic patterns',
+      'Addressing unexplained recurring obstacles across life areas',
+      'Appropriate remedies, prayers and mindful observances',
+    ],
+    preparation: 'Include family background details or recurring patterns you have noticed.',
+  },
+  'personal-life': {
+    subtitle: 'Direction & life decisions',
+    highlights: [
+      'Clarity during crossroads, transitions or periods of uncertainty',
+      'Aligning personal goals, work and inner purpose',
+      'Practical spiritual guidance for steadiness and discernment',
+    ],
+    preparation: 'List the main decisions or questions you would like to focus on.',
+  },
+};
+
+const DEFAULT_GUIDANCE_DETAIL: GuidanceDetailMeta = {
+  subtitle: 'Personalised spiritual insight',
+  highlights: [
+    'One-to-one exploration of your specific concerns and questions',
+    'Tailored spiritual perspective and practical daily guidance',
+    'Follow-up summary report within 48 hours of your session',
+  ],
+  preparation: 'Add your key questions and any supporting documents while booking.',
+};
+
+function getGuidanceDetail(id: string): GuidanceDetailMeta {
+  return GUIDANCE_DETAIL_MAP[id] ?? DEFAULT_GUIDANCE_DETAIL;
+}
+
 function LotusLineArt({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 260 150" fill="none" aria-hidden="true">
@@ -176,6 +254,9 @@ export default function ConsultationPage({
   const [currency, setCurrency] = useState<ConsultationCurrency>(suggestedCurrency);
   const [bookingOpen, setBookingOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | undefined>(undefined);
+  const [activeCategoryId, setActiveCategoryId] = useState<string>(
+    () => initialSettings.categories[0]?.id ?? ''
+  );
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [reviewIdx, setReviewIdx] = useState(0);
 
@@ -216,6 +297,18 @@ export default function ConsultationPage({
   const currentFee = currency === 'INR' ? settings.feeInr : settings.feeUsd;
   const formattedFee = formatConsultationFee(currentFee, currency);
   const authenticReviews = settings.reviews.filter(r => r.permissionConfirmed);
+  const activeCatIndex = Math.max(
+    0,
+    settings.categories.findIndex(cat => cat.id === activeCategoryId)
+  );
+  const activeCategory = settings.categories[activeCatIndex] ?? settings.categories[0];
+  const activeDetail = activeCategory ? getGuidanceDetail(activeCategory.id) : DEFAULT_GUIDANCE_DETAIL;
+
+  const stepActiveCategory = (delta: number) => {
+    if (settings.categories.length === 0) return;
+    const nextIdx = (activeCatIndex + delta + settings.categories.length) % settings.categories.length;
+    setActiveCategoryId(settings.categories[nextIdx].id);
+  };
 
   const openBooking = (category?: string) => {
     setSelectedCategory(category);
@@ -375,68 +468,97 @@ export default function ConsultationPage({
       <section className="cp-hero" aria-labelledby="consultation-hero-heading">
         <div className="cp-hero-inner">
           <div className="cp-hero-copy">
-            <div className="cp-eyebrow">
-              <span className="cp-eyebrow-line" aria-hidden="true" />
-              <span>Personalised Spiritual Guidance</span>
+            <div className="cp-hero-copy-top">
+              <div className="cp-eyebrow">
+                <span className="cp-eyebrow-line" aria-hidden="true" />
+                <span>Shiva Science · Online Guidance</span>
+              </div>
+
+              <h1 id="consultation-hero-heading" className="cp-h1">
+                Personalised Guidance
+                <br />
+                <span className="cp-h1-accent">for Every Stage of Life.</span>
+              </h1>
+
+              <p className="cp-hero-desc">
+                Connect one-to-one from anywhere in the world. Discuss your concerns in depth, receive practical spiritual direction, and access your consultation report and unlimited follow-ups in your private portal.
+              </p>
             </div>
 
-            <h1 id="consultation-hero-heading" className="cp-h1">
-              Find Clarity.
-              <br />
-              Receive Guidance.
-            </h1>
-
-            <p className="cp-hero-desc">
-              Receive personalised spiritual guidance through a private online consultation. Discuss your concerns, understand your circumstances and receive guidance tailored to your individual journey.
-            </p>
-
-            <div className="cp-hero-fee-row">
-              <span className="cp-hero-fee">{formattedFee}</span>
-              <span className="cp-hero-fee-note">
-                One-time fee · {currency === 'INR' ? 'Razorpay (India)' : 'PayPal (International)'}
-              </span>
-            </div>
-
-            <div className="cp-hero-actions">
-              <button
-                type="button"
-                className="cp-btn cp-btn--primary"
-                onClick={() => openBooking()}
-              >
-                Book Consultation <ArrowRight size={16} />
-              </button>
-              <button
-                type="button"
-                className="cp-btn cp-btn--secondary"
-                onClick={scrollToTrack}
-              >
-                Track Consultation
-              </button>
-            </div>
-
-            <div className="cp-hero-indicators">
-              {[
-                { label: 'Private Google Meet Session', icon: Video },
-                { label: 'Flexible Session Duration', icon: Clock },
-                { label: 'Report Within 48 Hours', icon: FileCheck2 },
-                { label: 'Unlimited Follow-up Questions', icon: InfinityIcon },
-              ].map(item => {
-                const Icon = item.icon;
-                return (
-                  <div key={item.label} className="cp-indicator">
-                    <span className="cp-indicator-icon" aria-hidden="true">
-                      <Icon size={15} strokeWidth={1.7} />
-                    </span>
-                    <span>{item.label}</span>
+            <div className="cp-hero-copy-bottom">
+              <div className="cp-hero-fee-bar">
+                <div className="cp-hero-fee-meta">
+                  <div className="cp-hero-fee-row">
+                    <span className="cp-hero-fee">{formattedFee}</span>
+                    <span className="cp-hero-fee-tag">One-time fee</span>
                   </div>
-                );
-              })}
+                  <span className="cp-hero-fee-note">
+                    {currency === 'INR' ? 'Secure Razorpay checkout' : 'Secure PayPal checkout'} · Instant Booking ID
+                  </span>
+                </div>
+
+                <div className="cp-currency-switch" role="group" aria-label="Select currency">
+                  <button
+                    type="button"
+                    className={`cp-currency-btn ${currency === 'INR' ? 'is-active' : ''}`}
+                    onClick={() => setCurrency('INR')}
+                    aria-pressed={currency === 'INR'}
+                  >
+                    INR ₹
+                  </button>
+                  <button
+                    type="button"
+                    className={`cp-currency-btn ${currency === 'USD' ? 'is-active' : ''}`}
+                    onClick={() => setCurrency('USD')}
+                    aria-pressed={currency === 'USD'}
+                  >
+                    USD $
+                  </button>
+                </div>
+              </div>
+
+              <div className="cp-hero-actions">
+                <button
+                  type="button"
+                  className="cp-btn cp-btn--primary"
+                  onClick={() => openBooking()}
+                >
+                  Book Consultation <ArrowRight size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="cp-btn cp-btn--secondary"
+                  onClick={scrollToTrack}
+                >
+                  <Search size={15} aria-hidden="true" />
+                  Track Consultation
+                </button>
+              </div>
+
+              <div className="cp-hero-indicators">
+                {[
+                  { label: 'Private Google Meet Session', icon: Video },
+                  { label: 'Flexible Session Duration', icon: Clock },
+                  { label: 'Report Within 48 Hours', icon: FileCheck2 },
+                  { label: 'Unlimited Follow-up Questions', icon: InfinityIcon },
+                ].map(item => {
+                  const Icon = item.icon;
+                  return (
+                    <div key={item.label} className="cp-indicator">
+                      <span className="cp-indicator-icon" aria-hidden="true">
+                        <Icon size={15} strokeWidth={1.7} />
+                      </span>
+                      <span>{item.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
           <div className="cp-hero-visual">
-            <div className="cp-hero-radial" aria-hidden="true" />
-            <LotusLineArt className="cp-hero-lotus-bg" />
+            <HeroYantras />
+
             <Image
               src="/resources/bhaiyaji-full.png"
               alt="Param Pujya Bhaiyaji — Shiva Science spiritual consultation guide"
@@ -446,11 +568,12 @@ export default function ConsultationPage({
               className="cp-hero-photo"
               priority
             />
+
             <div className="cp-hero-caption">
               <span className="cp-hero-caption-accent" aria-hidden="true" />
               <span className="cp-hero-caption-text">
                 <strong>Param Pujya Bhaiyaji</strong>
-                <span>Shiva Science · Goa</span>
+                <span>Spiritual Guide · Shiva Science</span>
               </span>
             </div>
           </div>
@@ -474,28 +597,134 @@ export default function ConsultationPage({
             </p>
           </div>
 
-          <div className="cp-cat-grid">
-            {settings.categories.map(cat => (
-              <button
-                key={cat.id}
-                type="button"
-                className="cp-cat-card"
-                onClick={() => openBooking(cat.title)}
+          {activeCategory && (
+            <div className="cp-guidance-explorer">
+              <div
+                className="cp-guidance-nav"
+                role="tablist"
+                aria-label="Areas of spiritual guidance"
               >
-                <span className="cp-cat-icon" aria-hidden="true">
-                  <CategoryIcon id={cat.id} />
-                </span>
-                <h3 className="cp-cat-title">{cat.title}</h3>
-                <p className="cp-cat-desc">{cat.description}</p>
-                <span className="cp-cat-action">
-                  Select &amp; Book <ArrowRight size={13} />
-                </span>
-              </button>
-            ))}
-          </div>
+                {settings.categories.map((cat, idx) => {
+                  const isActive = cat.id === activeCategory.id;
+                  const detail = getGuidanceDetail(cat.id);
+                  const numLabel = String(idx + 1).padStart(2, '0');
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      id={`guidance-tab-${cat.id}`}
+                      aria-controls={`guidance-panel-${cat.id}`}
+                      className={`cp-guidance-tab ${isActive ? 'is-active' : ''}`}
+                      onClick={() => setActiveCategoryId(cat.id)}
+                    >
+                      <span className="cp-guidance-tab-num" aria-hidden="true">
+                        {numLabel}
+                      </span>
+                      <span className="cp-guidance-tab-icon" aria-hidden="true">
+                        <CategoryIcon id={cat.id} />
+                      </span>
+                      <span className="cp-guidance-tab-text">
+                        <span className="cp-guidance-tab-title">{cat.title}</span>
+                        <span className="cp-guidance-tab-sub">{detail.subtitle}</span>
+                      </span>
+                      <ChevronRight
+                        size={16}
+                        className="cp-guidance-tab-arrow"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div
+                key={activeCategory.id}
+                role="tabpanel"
+                id={`guidance-panel-${activeCategory.id}`}
+                aria-labelledby={`guidance-tab-${activeCategory.id}`}
+                className="cp-guidance-spotlight"
+              >
+                <LotusLineArt className="cp-guidance-lotus" />
+
+                <div className="cp-guidance-spotlight-top">
+                  <span className="cp-guidance-badge">
+                    Area {String(activeCatIndex + 1).padStart(2, '0')} of{' '}
+                    {String(settings.categories.length).padStart(2, '0')}
+                  </span>
+                  {settings.categories.length > 1 && (
+                    <div className="cp-guidance-pager" aria-label="Browse guidance areas">
+                      <button
+                        type="button"
+                        className="cp-guidance-pager-btn"
+                        aria-label="Previous area of guidance"
+                        onClick={() => stepActiveCategory(-1)}
+                      >
+                        <ChevronLeft size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        className="cp-guidance-pager-btn"
+                        aria-label="Next area of guidance"
+                        onClick={() => stepActiveCategory(1)}
+                      >
+                        <ChevronRight size={16} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="cp-guidance-spotlight-head">
+                  <span className="cp-guidance-spotlight-icon" aria-hidden="true">
+                    <CategoryIcon id={activeCategory.id} />
+                  </span>
+                  <div>
+                    <span className="cp-guidance-spotlight-kicker">{activeDetail.subtitle}</span>
+                    <h3 className="cp-guidance-spotlight-title">{activeCategory.title}</h3>
+                  </div>
+                </div>
+
+                <p className="cp-guidance-spotlight-desc">{activeCategory.description}</p>
+
+                <div className="cp-guidance-focus">
+                  <div className="cp-guidance-focus-label">What we explore together</div>
+                  <ul className="cp-guidance-points">
+                    {activeDetail.highlights.map(point => (
+                      <li key={point}>
+                        <span className="cp-guidance-point-dot" aria-hidden="true">
+                          <Check size={12} strokeWidth={2.4} />
+                        </span>
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="cp-guidance-prep">
+                  <Sparkles size={14} aria-hidden="true" />
+                  <span>{activeDetail.preparation}</span>
+                </div>
+
+                <div className="cp-guidance-spotlight-foot">
+                  <button
+                    type="button"
+                    className="cp-btn cp-btn--primary cp-guidance-cta"
+                    onClick={() => openBooking(activeCategory.title)}
+                  >
+                    Book {activeCategory.title} <ArrowRight size={15} />
+                  </button>
+                  <span className="cp-guidance-foot-meta">
+                    <Video size={14} aria-hidden="true" />
+                    Private Google Meet · Report in 48 hrs
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
 
           <p className="cp-disclaimer">
-            <Info size={15} style={{ flexShrink: 0, color: '#926329' }} />
+            <Info size={15} style={{ flexShrink: 0, color: 'var(--color-gold)' }} />
             <span>
               Spiritual guidance is complementary and does not replace professional medical, psychological or mental health care.
             </span>
