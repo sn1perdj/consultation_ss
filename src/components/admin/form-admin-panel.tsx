@@ -1,42 +1,36 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { Archive, ChevronDown, ClipboardList, Download, ExternalLink, LoaderCircle, Mail, Phone, RefreshCw, RotateCcw, Search, Trash2, Users } from 'lucide-react';
+import { ChevronRight, ClipboardList, Download, ExternalLink, LoaderCircle, Mail, Phone, RefreshCw, Search, Trash2, Users } from 'lucide-react';
 import { moneyInr, personFullName, REGISTRATION_STATUSES, type RegistrationRecord, type RegistrationStatus } from '@/lib/registration';
 import '@/styles/registration-admin.css';
 
-const labels: Record<string, string> = {
-  firstName: 'First name', middleName: 'Middle name', lastName: 'Last name', fullName: 'Full name', email: 'Email', phone: 'Phone', phoneCountry: 'Phone country', phoneCode: 'Calling code', phoneNumber: 'National phone number', dob: 'Date of birth', attendeeType: 'Attendee type',
-  country: 'Country', state: 'State / province', city: 'City', postalCode: 'ZIP / PIN code', address1: 'Street address', address2: 'Address line 2',
-  gender: 'Gender', maritalStatus: 'Marital status', emergencyName: 'Emergency contact', emergencyPhone: 'Emergency phone',
-  relationship: 'Relationship', guardianContact: 'Uses guardian contact', sameAddress: 'Uses main address', seat: 'Seat preference',
-};
-const displayValue = (v: unknown) => typeof v === 'boolean' ? v ? 'Yes' : 'No' : String(v || '—');
-function DetailGrid({ value }: { value: object }) {
-  const order = Object.keys(labels);
-  const entries = Object.entries(value).sort(([a], [b]) => {
-    const ai = order.indexOf(a), bi = order.indexOf(b);
-    return ai < 0 || bi < 0 ? 0 : ai - bi;
+function formatProgrammeSummary(products: RegistrationRecord['product'][]): { label: string; full: string } {
+  const full = products.map(p => p.name).join(', ');
+  if (products.length <= 1) return { label: full, full };
+  const split = products.map(p => {
+    const idx = p.name.indexOf(' - ');
+    return idx > 0 ? { prefix: p.name.slice(0, idx), suffix: p.name.slice(idx + 3) } : null;
   });
-  return <dl className="form-admin-details">{entries.map(([key, v]) => <div key={key}><dt>{labels[key] || key}</dt><dd>{displayValue(v)}</dd></div>)}</dl>;
+  if (split.every(Boolean) && split.every(item => item!.prefix === split[0]!.prefix)) {
+    return { label: `${split[0]!.prefix} - ${split.map(item => item!.suffix).join(', ')}`, full };
+  }
+  return { label: products.map(p => p.name).join(' / '), full };
 }
 function SubmissionRow({ record, onSave, onDelete }: { record: RegistrationRecord; onSave: (value: RegistrationRecord) => void; onDelete: (value: RegistrationRecord) => void }) {
-  const [expanded, setExpanded] = useState(false);
-  const [status, setStatus] = useState(record.status);
-  const [notes, setNotes] = useState(record.adminNotes);
+  const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
-  async function persist(nextStatus: RegistrationStatus, nextNotes: string) {
+  const detailHref = `/admin/forms/${record.id}`;
+  async function persist(nextStatus: RegistrationStatus) {
     setSaving(true); setMessage('');
     try {
-      const response = await fetch(`/api/forms/${record.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: nextStatus, adminNotes: nextNotes }) });
+      const response = await fetch(`/api/forms/${record.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: nextStatus, adminNotes: record.adminNotes }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Unable to save.');
-      setStatus(data.submission.status);
-      setNotes(data.submission.adminNotes);
       onSave(data.submission);
-      setMessage(`Marked ${data.submission.status}.`);
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Connection interrupted. Please try again.'); }
     finally { setSaving(false); }
   }
@@ -55,27 +49,25 @@ function SubmissionRow({ record, onSave, onDelete }: { record: RegistrationRecor
   const { input, product, totals } = record;
   const isNew = record.status === 'new';
   const isArchived = record.status === 'archived';
-  return <article className={`form-admin-row-wrap${isNew ? ' is-new' : ''}${expanded ? ' is-expanded' : ''}`} aria-labelledby={`form-name-${record.id}`}>
+  return <article className={`form-admin-row-wrap${isNew ? ' is-new' : ''}`} aria-labelledby={`form-name-${record.id}`}>
+    {isNew && <span className="form-admin-new-badge" aria-label="New submission">New</span>}
     <div
       className="form-admin-row"
-      role="button"
+      role="link"
       tabIndex={0}
-      aria-expanded={expanded}
-      onClick={() => setExpanded(open => !open)}
-      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExpanded(open => !open); } }}
+      onClick={() => router.push(detailHref)}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); router.push(detailHref); } }}
     >
       <div className="form-admin-row-left">
-        {isNew && <span className="form-admin-new-badge" aria-label="New submission">New</span>}
         <div className="form-admin-applicant">
-          <span className="form-admin-avatar" aria-hidden="true">{input.person.firstName.slice(0, 1)}{input.person.lastName.slice(0, 1)}</span>
           <div>
             <h3 id={`form-name-${record.id}`}>{personFullName(input.person)}</h3>
             <span className="form-admin-reference">{record.refCode}</span>
           </div>
         </div>
       </div>
-      <div className="form-admin-row-programme">
-        <strong>{(record.products || [product]).map(p => p.name).join(' / ')}</strong>
+      <div className="form-admin-row-programme" title={formatProgrammeSummary(record.products || [product]).full}>
+        <strong>{formatProgrammeSummary(record.products || [product]).label}</strong>
         <span>{product.mode} · <Users size={12} aria-hidden="true" /> {totals.people}</span>
       </div>
       <div className="form-admin-row-contact" onClick={e => e.stopPropagation()}>
@@ -87,50 +79,22 @@ function SubmissionRow({ record, onSave, onDelete }: { record: RegistrationRecor
         <time dateTime={record.createdAt}>{new Date(record.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</time>
       </div>
       <div className="form-admin-row-actions" onClick={e => e.stopPropagation()}>
-        <span className={`form-admin-status is-${record.status}`}>{record.status}</span>
-        <div className="form-admin-quick-btns">
-          {!isArchived ? <>
-            {record.status !== 'contacted' && record.status !== 'confirmed' && (
-              <button type="button" className="form-admin-quick-btn is-contacted" disabled={saving} onClick={() => void persist('contacted', notes)}>Contacted</button>
-            )}
-            {record.status !== 'confirmed' && (
-              <button type="button" className="form-admin-quick-btn is-confirmed" disabled={saving} onClick={() => void persist('confirmed', notes)}>Confirm</button>
-            )}
-            <button type="button" className="form-admin-quick-btn is-archive" disabled={saving} onClick={() => void persist('archived', notes)} title="Move to Archived tab"><Archive size={12} aria-hidden="true" />Archive</button>
-          </> : <>
-            <button type="button" className="form-admin-quick-btn is-restore" disabled={saving} onClick={() => void persist('closed', notes)} title="Restore from Archived"><RotateCcw size={12} aria-hidden="true" />Restore</button>
-            <button type="button" className="form-admin-quick-btn is-delete" disabled={saving} onClick={() => void removePermanently()} title="Permanently delete submission"><Trash2 size={12} aria-hidden="true" />Delete</button>
-          </>}
-          <select
-            className="form-admin-quick-select"
-            aria-label={`Change status for ${personFullName(input.person)}`}
-            value={record.status}
-            disabled={saving}
-            onChange={e => void persist(e.target.value as RegistrationStatus, notes)}
-          >
-            {REGISTRATION_STATUSES.map(s => <option value={s} key={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
-          </select>
-        </div>
+        <select
+          className={`form-admin-quick-select is-${record.status}`}
+          aria-label={`Change status for ${personFullName(input.person)}`}
+          value={record.status}
+          disabled={saving}
+          onChange={e => void persist(e.target.value as RegistrationStatus)}
+        >
+          {REGISTRATION_STATUSES.map(s => <option value={s} key={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
+        </select>
+        {isArchived && (
+          <button type="button" className="form-admin-quick-btn is-delete" disabled={saving} onClick={() => void removePermanently()} title="Permanently delete submission"><Trash2 size={12} aria-hidden="true" />Delete</button>
+        )}
       </div>
-      <span className="form-admin-row-chevron" aria-hidden="true"><ChevronDown size={18} /></span>
+      <span className="form-admin-row-chevron" aria-hidden="true"><ChevronRight size={18} /></span>
     </div>
-    {expanded && <>
-      <div className="form-admin-expanded">
-        <section><h4>Main registrant</h4><DetailGrid value={input.person} /></section>
-        {record.products && <section><h4>All selected products & dates</h4>{record.products.map(p => <div className="form-admin-product-detail" key={p.id}><DetailGrid value={{ Product: p.name, Session: p.session, 'Start date': p.startDate, 'End date': p.endDate, 'Fee per person': moneyInr(p.price), 'Line total': moneyInr(totals.lines?.find(l => l.productId === p.id)?.total || 0) }} /></div>)}</section>}
-        <section><h4>Programme & payment preference</h4><DetailGrid value={{ Programme: product.category, Product: product.name, Session: product.session, 'Start date': product.startDate, 'End date': product.endDate, 'Attendance mode': product.mode, 'Main seat preference': input.seat, Havan: input.havan, Headcount: totals.people, 'Programme fee / person': moneyInr(totals.perPerson), 'Havan / person': moneyInr(input.havan ? product.havan : 0), 'Total fee': moneyInr(totals.total), 'Payment preference': input.paymentChoice, 'Preferred first payment': moneyInr(totals.due), 'Remaining after preferred payment': moneyInr(totals.balance), 'Payment status': record.paymentStatus === 'pending' ? 'Pending — no payment collected by this form' : 'No payment required' }} /></section>
-        {input.dependents.map((d, i) => <section key={i}><h4>Dependent {i + 1}</h4><DetailGrid value={d} /></section>)}
-        <section><h4>Additional details & consent</h4><DetailGrid value={{ Message: input.message, 'Health interests': input.healthInterests.join(', '), 'Volunteer motivation': input.volunteerReason, 'Volunteer skills': input.volunteerSkills.join(', '), 'Heard about us': input.referral, 'Registering from': input.registeringFrom, 'Booking contact consent': input.bookingConsent, 'Marketing consent': input.marketingConsent, 'Terms / privacy / refund accepted': input.termsConsent, 'Remaining balance accepted': input.balanceConsent, 'Submitted at': record.createdAt, 'Last updated': record.updatedAt }} /></section>
-        <section><h4>Photo IDs</h4>{record.documents.length ? <div className="form-admin-files">{record.documents.map(d => <a key={d.key} href={`/api/forms/${record.id}/documents/${d.key}`}><Download size={16} aria-hidden="true" /><span>{d.key === 'mainId' ? 'Main registrant' : `Dependent ${Number(d.key.replace('dependentId', '')) + 1}`} · {d.name} ({Math.ceil(d.size / 1024)} KB)</span></a>)}</div> : <p>No photo IDs were required for this registration.</p>}</section>
-        {record.source && <section><h4>Submission source</h4><DetailGrid value={{ Page: record.source.page, 'UTM source': record.source.utmSource, 'UTM medium': record.source.utmMedium, 'UTM campaign': record.source.utmCampaign }} /></section>}
-      </div>
-      <form className="form-admin-edit" onSubmit={e => { e.preventDefault(); void persist(status, notes); }}>
-        <label htmlFor={`form-status-${record.id}`}>Follow-up status<select id={`form-status-${record.id}`} value={status} onChange={e => setStatus(e.target.value as RegistrationStatus)} disabled={saving}>{REGISTRATION_STATUSES.map(s => <option value={s} key={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}</select></label>
-        <label className="form-admin-note" htmlFor={`form-notes-${record.id}`}>Internal notes<textarea id={`form-notes-${record.id}`} value={notes} onChange={e => setNotes(e.target.value)} maxLength={4000} rows={2} placeholder="Add a follow-up note for your team…" disabled={saving} /></label>
-        <button className="admin-btn is-primary" type="submit" disabled={saving || (status === record.status && notes === record.adminNotes)}>{saving ? 'Saving…' : 'Save changes'}</button>
-        {message && <p className="form-admin-feedback" role="status">{message}</p>}
-      </form>
-    </>}
+    {message && <p className="form-admin-row-error" role="alert">{message}</p>}
   </article>;
 }
 
@@ -149,7 +113,7 @@ export default function FormAdminPanel({ refreshVersion = 0, onNewCountChange }:
   const [records, setRecords] = useState<RegistrationRecord[]>([]);
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('all');
+  const [status, setStatus] = useState('new');
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
