@@ -1,6 +1,6 @@
 export type EventCategory = 'meditation' | 'healing' | 'divine';
 export type EventFilterCategory = 'all' | EventCategory;
-export type EventStatus = 'published' | 'draft' | 'archived';
+export type EventStatus = 'published' | 'draft' | 'archived' | 'completed';
 export type BookingStatus = 'pending' | 'confirmed' | 'cancelled';
 export type ConsultationStatus = 'pending' | 'scheduled' | 'completed' | 'cancelled';
 export type EnquiryStatus = 'new' | 'contacted' | 'resolved';

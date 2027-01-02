@@ -26,6 +26,8 @@ next-env.d.ts
 /data/consultation-platform-store.json
 /data/events-store.json
 /data/consultation-uploads/
+/data/registration-forms/
+/public/vendor/pdfjs/
 
 # Local database exports (versioned SQL migrations stay tracked)
 /db/backups/

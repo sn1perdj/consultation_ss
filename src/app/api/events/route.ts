@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const VALID_CATEGORIES = new Set<EventCategory>(['meditation', 'healing', 'divine']);
-const VALID_STATUSES = new Set<EventStatus>(['published', 'draft', 'archived']);
+const VALID_STATUSES = new Set<EventStatus>(['published', 'draft', 'archived', 'completed']);
 
 export async function GET(request: NextRequest) {
   try {

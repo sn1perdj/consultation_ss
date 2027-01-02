@@ -199,13 +199,13 @@ export default function UpcomingEventsSection() {
     };
   }, []);
 
-  const filteredEvents = useMemo(
-    () =>
-      activeCategory === 'all'
-        ? events
-        : events.filter(event => event.category === activeCategory),
-    [events, activeCategory],
-  );
+  const filteredEvents = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    const upcoming = events.filter(event => event.status === 'published' && (!event.startDate || event.startDate > today));
+    return activeCategory === 'all'
+      ? upcoming
+      : upcoming.filter(event => event.category === activeCategory);
+  }, [events, activeCategory]);
 
   const maxSlide = Math.max(0, filteredEvents.length - visibleCount);
   const safeSlideIndex = Math.min(slideIndex, maxSlide);

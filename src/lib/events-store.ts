@@ -155,7 +155,7 @@ async function tryEnsurePgSchema(): Promise<boolean> {
             price_label TEXT NOT NULL DEFAULT 'On Request',
             external_url TEXT NOT NULL DEFAULT '',
             register_url TEXT NOT NULL DEFAULT '',
-            status TEXT NOT NULL DEFAULT 'published' CHECK (status IN ('published', 'draft', 'archived')),
+            status TEXT NOT NULL DEFAULT 'published' CHECK (status IN ('published', 'draft', 'archived', 'completed')),
             featured BOOLEAN NOT NULL DEFAULT FALSE,
             highlights JSONB NOT NULL DEFAULT '[]'::jsonb,
             guidance_note TEXT NOT NULL DEFAULT '',
@@ -216,6 +216,11 @@ async function tryEnsurePgSchema(): Promise<boolean> {
           );
 
           CREATE INDEX IF NOT EXISTS idx_enquiries_status ON enquiries(status);
+        `);
+
+        await db.query(`
+          ALTER TABLE events DROP CONSTRAINT IF EXISTS events_status_check;
+          ALTER TABLE events ADD CONSTRAINT events_status_check CHECK (status IN ('published', 'draft', 'archived', 'completed'));
         `);
 
         const { rows } = await db.query('SELECT COUNT(*)::int AS cnt FROM events');
@@ -292,18 +297,31 @@ function attachLocalCounts(events: EventRecord[], bookings: BookingRecord[]): Ev
   });
 }
 
+function todayIsoDate(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
 export async function listEvents(options: {
   includeAll?: boolean;
   category?: string;
 } = {}): Promise<{ events: EventRecord[]; storage: StorageBackend }> {
+  const today = todayIsoDate();
   const usePg = await tryEnsurePgSchema();
   if (usePg) {
+    // Auto-mark published events that have started (start_date <= today) as completed.
+    await getDb().query(
+      `UPDATE events SET status = 'completed', updated_at = NOW() WHERE status = 'published' AND start_date <= $1`,
+      [today],
+    );
+
     const conditions: string[] = [];
     const params: unknown[] = [];
 
     if (!options.includeAll) {
       params.push('published');
       conditions.push(`e.status = $${params.length}`);
+      params.push(today);
+      conditions.push(`e.start_date > $${params.length}`);
     }
     if (options.category && ['meditation', 'healing', 'divine'].includes(options.category)) {
       params.push(options.category);
@@ -327,9 +345,21 @@ export async function listEvents(options: {
   }
 
   const store = await readLocalStore();
+  let changed = false;
+  const now = new Date().toISOString();
+  store.events = store.events.map(ev => {
+    if (ev.status === 'published' && ev.startDate && ev.startDate <= today) {
+      changed = true;
+      return { ...ev, status: 'completed', updatedAt: now };
+    }
+    return ev;
+  });
+  if (changed) {
+    await writeLocalStore(store);
+  }
   let list = attachLocalCounts(store.events, store.bookings);
   if (!options.includeAll) {
-    list = list.filter(ev => ev.status === 'published');
+    list = list.filter(ev => ev.status === 'published' && (!ev.startDate || ev.startDate > today));
   }
   if (options.category && ['meditation', 'healing', 'divine'].includes(options.category)) {
     list = list.filter(ev => ev.category === options.category);
