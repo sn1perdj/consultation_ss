@@ -52,6 +52,7 @@ import {
   type EventRecord,
   type EventStatus,
 } from '@/lib/events-types';
+import ConsultationAdminPanel from '@/components/admin/consultation-admin-panel';
 import '@/styles/admin.css';
 
 type AdminSection = 'consultations' | 'enquiries' | 'events' | 'bookings';
@@ -966,7 +967,7 @@ export default function AdminDashboard() {
   const sectionMeta: Record<AdminSection, { title: string; subtitle: string }> = {
     consultations: {
       title: 'Consultations',
-      subtitle: 'Manage booked consultations, schedules & follow-ups',
+      subtitle: 'Manage online consultation fee, bookings, Google Meet scheduling, reports & follow-ups',
     },
     enquiries: {
       title: 'Enquiries',
@@ -1163,7 +1164,6 @@ export default function AdminDashboard() {
           >
             <MessageSquareHeart size={18} aria-hidden="true" />
             <span>Consultations</span>
-            <span className="admin-nav-badge">{consultations.length}</span>
           </button>
 
           <button
@@ -1215,7 +1215,7 @@ export default function AdminDashboard() {
               {storage === 'postgres' ? 'Postgres' : 'Local'}
             </span>
           </div>
-          <Link href={activeSection === 'consultations' ? '/' : '/#events'} className="admin-btn">
+          <Link href={activeSection === 'consultations' ? '/consultation' : '/#events'} className="admin-btn">
             <ExternalLink size={14} aria-hidden="true" />
             <span>View Live Site</span>
           </Link>
@@ -1258,12 +1258,6 @@ export default function AdminDashboard() {
                 <RefreshCw size={13} aria-hidden="true" className={loadingData ? 'is-spinning' : undefined} />
                 <span className="admin-refresh-label">{loadingData ? 'Refreshing...' : 'Refresh'}</span>
               </button>
-              {activeSection === 'consultations' && (
-                <button type="button" className="admin-btn is-primary" onClick={openAddConsultation}>
-                  <Plus size={14} />
-                  <span>Add Consultation</span>
-                </button>
-              )}
               {activeSection === 'events' && (
                 <button type="button" className="admin-btn is-primary" onClick={openCreateEvent}>
                   <Plus size={14} />
@@ -1421,222 +1415,8 @@ export default function AdminDashboard() {
             </>
           )}
 
-          {/* CONSULTATIONS SECTION */}
-          {activeSection === 'consultations' && (
-            <>
-              <section className="admin-stats" aria-label="Consultation summary">
-                <div className="admin-stat-card">
-                  <div className="admin-stat-icon"><MessageSquareHeart size={20} /></div>
-                  <div>
-                    <div className="admin-stat-label">Total Consultations</div>
-                    <div className="admin-stat-value">{consultStats.total}</div>
-                  </div>
-                </div>
-                <div className="admin-stat-card">
-                  <div className="admin-stat-icon"><Clock size={20} /></div>
-                  <div>
-                    <div className="admin-stat-label">Pending Review</div>
-                    <div className="admin-stat-value">{consultStats.pending}</div>
-                  </div>
-                </div>
-                <div className="admin-stat-card">
-                  <div className="admin-stat-icon"><Calendar size={20} /></div>
-                  <div>
-                    <div className="admin-stat-label">Scheduled</div>
-                    <div className="admin-stat-value">{consultStats.scheduled}</div>
-                  </div>
-                </div>
-                <div className="admin-stat-card">
-                  <div className="admin-stat-icon"><CheckCircle2 size={20} /></div>
-                  <div>
-                    <div className="admin-stat-label">Completed</div>
-                    <div className="admin-stat-value">{consultStats.completed}</div>
-                  </div>
-                </div>
-              </section>
-
-              <section className="admin-panel" aria-label="Booked consultations">
-                <div className="admin-toolbar">
-                  <div className="admin-toolbar-filters">
-                    <div className="admin-search">
-                      <Search size={15} aria-hidden="true" />
-                      <input
-                        type="search"
-                        placeholder="Search name, phone, ref..."
-                        value={consultSearch}
-                        onChange={e => setConsultSearch(e.target.value)}
-                      />
-                    </div>
-                    <select
-                      className="admin-select"
-                      value={consultTypeFilter}
-                      onChange={e => setConsultTypeFilter(e.target.value)}
-                      aria-label="Filter by consultation type"
-                    >
-                      <option value="all">All Types</option>
-                      {CONSULTATION_TYPES.map(t => (
-                        <option key={t} value={t}>{t}</option>
-                      ))}
-                    </select>
-                    <select
-                      className="admin-select"
-                      value={consultStatusFilter}
-                      onChange={e => setConsultStatusFilter(e.target.value)}
-                      aria-label="Filter by status"
-                    >
-                      <option value="all">All Statuses</option>
-                      <option value="pending">Pending</option>
-                      <option value="scheduled">Scheduled</option>
-                      <option value="completed">Completed</option>
-                      <option value="cancelled">Cancelled</option>
-                    </select>
-                  </div>
-                  <div className="admin-toolbar-actions">
-                    {hasConsultFilters && (
-                      <button
-                        type="button"
-                        className="admin-btn admin-clear-btn"
-                        onClick={() => {
-                          setConsultSearch('');
-                          setConsultTypeFilter('all');
-                          setConsultStatusFilter('all');
-                        }}
-                      >
-                        <X size={13} />
-                        <span>Clear</span>
-                      </button>
-                    )}
-                    <button type="button" className="admin-btn" onClick={handleExportConsultationsCsv}>
-                      <Download size={14} />
-                      <span>Export CSV</span>
-                    </button>
-                  </div>
-                </div>
-
-                {filteredConsultations.length === 0 ? (
-                  <div className="admin-empty">
-                    <p>
-                      {hasConsultFilters
-                        ? 'No consultations match your current filters.'
-                        : 'No booked consultations yet. New consultation requests will appear here automatically.'}
-                    </p>
-                    {hasConsultFilters ? (
-                      <button
-                        type="button"
-                        className="admin-btn"
-                        onClick={() => {
-                          setConsultSearch('');
-                          setConsultTypeFilter('all');
-                          setConsultStatusFilter('all');
-                        }}
-                      >
-                        Clear Filters
-                      </button>
-                    ) : (
-                      <button type="button" className="admin-btn is-primary" onClick={openAddConsultation}>
-                        <Plus size={14} /> Add Consultation
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  <div className="admin-table-wrap">
-                    <table className="admin-table">
-                      <thead>
-                        <tr>
-                          <th>Ref</th>
-                          <th>Client</th>
-                          <th>Type &amp; Mode</th>
-                          <th>Preferred Slot</th>
-                          <th>Concern</th>
-                          <th>Status</th>
-                          <th>Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filteredConsultations.map(c => (
-                          <tr key={c.id}>
-                            <td data-label="Ref" className="is-nowrap">
-                              <span className="admin-ref">{c.refCode}</span>
-                            </td>
-                            <td data-label="Client" className="is-card-head">
-                              <div className="admin-cell-stack">
-                                <div className="admin-event-name">{c.fullName}</div>
-                                <div className="admin-event-meta">
-                                  {c.phone}
-                                  {c.email ? ` · ${c.email}` : ''}
-                                </div>
-                              </div>
-                            </td>
-                            <td data-label="Type & Mode">
-                              <div className="admin-cell-stack">
-                                <span className="admin-chip">{c.consultationType}</span>
-                                <div className="admin-event-meta">{c.mode}</div>
-                              </div>
-                            </td>
-                            <td data-label="Slot">
-                              <div className="admin-cell-stack">
-                                <div className="admin-cell-strong">{c.preferredDate || 'Flexible'}</div>
-                                <div className="admin-event-meta">{c.preferredSlot}</div>
-                              </div>
-                            </td>
-                            <td data-label="Concern">
-                              <div className="admin-cell-stack">
-                                <div className="admin-cell-note">
-                                  {c.concern || <span className="admin-event-meta">—</span>}
-                                </div>
-                                {c.adminNotes && (
-                                  <div className="admin-event-meta is-italic">
-                                    Note: {c.adminNotes}
-                                  </div>
-                                )}
-                              </div>
-                            </td>
-                            <td data-label="Status" className="is-nowrap">
-                              <select
-                                className={`admin-status-select is-${c.status}`}
-                                value={c.status}
-                                aria-label={`Status for ${c.refCode}`}
-                                onChange={e =>
-                                  void handleConsultStatus(c.id, e.target.value as ConsultationStatus)
-                                }
-                              >
-                                <option value="pending">Pending</option>
-                                <option value="scheduled">Scheduled</option>
-                                <option value="completed">Completed</option>
-                                <option value="cancelled">Cancelled</option>
-                              </select>
-                            </td>
-                            <td data-label="Actions" className="is-actions is-nowrap">
-                              <div className="admin-row-actions">
-                                <button
-                                  type="button"
-                                  className="admin-icon-btn"
-                                  title="Edit consultation"
-                                  aria-label={`Edit consultation ${c.refCode}`}
-                                  onClick={() => openEditConsultation(c)}
-                                >
-                                  <Pencil size={13} />
-                                </button>
-                                <button
-                                  type="button"
-                                  className="admin-icon-btn is-danger"
-                                  title="Delete consultation"
-                                  aria-label={`Delete consultation ${c.refCode}`}
-                                  onClick={() => void handleDeleteConsultation(c)}
-                                >
-                                  <Trash2 size={13} />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </section>
-            </>
-          )}
+          {/* CONSULTATIONS SECTION (Unified Online Consultation Platform) */}
+          {activeSection === 'consultations' && <ConsultationAdminPanel />}
 
           {/* EVENTS SECTION */}
           {activeSection === 'events' && (

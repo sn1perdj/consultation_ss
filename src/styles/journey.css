@@ -1,6 +1,7 @@
 /* Begin Your Spiritual Journey — 3-pillar offerings section */
 .journey-section {
   position: relative;
+  z-index: 5;
   width: 100%;
   padding: clamp(56px, 6.5vw, 92px) 24px clamp(68px, 7.5vw, 108px);
   background: linear-gradient(

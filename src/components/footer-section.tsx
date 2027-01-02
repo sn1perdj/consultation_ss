@@ -34,9 +34,9 @@ const OFFERING_LINKS: FooterLinkItem[] = [
   { label: 'Chakra Meditation Courses', href: '#kundalini' },
   { label: 'Sadhana & Sacred Wisdom', href: '#meditation' },
   { label: 'Healing Sessions', href: '#healing' },
-  { label: 'Kundali Consultation', href: '#consultation' },
-  { label: 'Vastu Guidance', href: '#consultation' },
-  { label: 'Divine Session', href: '#consultation' },
+  { label: 'Online Consultation', href: '/consultation' },
+  { label: 'Vastu Guidance', href: '/consultation' },
+  { label: 'Divine Session', href: '/consultation' },
 ];
 
 const QUICK_LINKS: FooterLinkItem[] = [
@@ -44,7 +44,7 @@ const QUICK_LINKS: FooterLinkItem[] = [
   { label: 'Registration', href: '#events' },
   { label: 'Accommodation', href: '#events' },
   { label: 'Store', href: '#journey' },
-  { label: 'Contact & Location', href: '#contact' },
+  { label: 'Contact & Location', href: '/contact' },
   { label: 'FAQ', href: '#events' },
 ];
 
@@ -574,11 +574,13 @@ export default function FooterSection() {
           <span className="footer-bottom-sep" aria-hidden="true" />
 
           <nav className="footer-legal-links" aria-label="Legal">
-            <a href="#privacy-policy" className="footer-legal-link">Privacy Policy</a>
+            <a href="/privacy-policy" className="footer-legal-link">Privacy Policy</a>
             <span className="footer-legal-pipe" aria-hidden="true">|</span>
-            <a href="#terms" className="footer-legal-link">Terms &amp; Conditions</a>
+            <a href="/terms" className="footer-legal-link">Terms &amp; Conditions</a>
             <span className="footer-legal-pipe" aria-hidden="true">|</span>
-            <a href="#refund-policy" className="footer-legal-link">Refund Policy</a>
+            <a href="/consultation-policy" className="footer-legal-link">Consultation Policy</a>
+            <span className="footer-legal-pipe" aria-hidden="true">|</span>
+            <a href="/refund-policy" className="footer-legal-link">Refund Policy</a>
           </nav>
 
           <span className="footer-bottom-sep" aria-hidden="true" />

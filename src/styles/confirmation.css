@@ -1,0 +1,782 @@
+/* Shiva Science — Consultation Confirmation Page
+ * Symmetrical Sandalwood Cream & Burnished Gold sanctuary layout
+ */
+
+.conf-shell {
+  --conf-bg-top: #f8f0e4;
+  --conf-bg-mid: #f3e8d9;
+  --conf-bg-low: #efe2d0;
+  --conf-espresso: #2c1c0f;
+  --conf-bark: #392519;
+  --conf-umber: #4a3726;
+  --conf-muted: #68594a;
+  --conf-gold: #b58835;
+  --conf-gold-light: #d7b670;
+  --conf-gold-deep: #7e5415;
+  --conf-gold-border: rgba(181, 136, 53, 0.34);
+  --conf-gold-border-strong: rgba(181, 136, 53, 0.54);
+  --conf-gold-gradient: linear-gradient(135deg, #a87523 0%, #cf9e42 46%, #b27f2a 100%);
+  --conf-gold-gradient-hover: linear-gradient(135deg, #94651c 0%, #c08f35 46%, #9d6e22 100%);
+  --conf-shadow:
+    0 20px 56px rgba(102, 72, 24, 0.09),
+    0 3px 10px rgba(102, 72, 24, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+
+  position: relative;
+  min-height: 100svh;
+  background:
+    radial-gradient(ellipse 64% 52% at 50% 18%, rgba(255, 255, 255, 0.92) 0%, rgba(248, 240, 228, 0.58) 52%, transparent 80%),
+    linear-gradient(180deg, var(--conf-bg-top) 0%, var(--conf-bg-mid) 56%, var(--conf-bg-low) 100%);
+  color: var(--conf-bark);
+  font-family: var(--font-body);
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
+  isolation: isolate;
+}
+
+/* Faint corner lotus watermarks matching homepage */
+.conf-corner-lotus {
+  position: absolute;
+  top: 50%;
+  width: clamp(220px, 24vw, 340px);
+  height: auto;
+  color: rgba(181, 136, 53, 0.1);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.conf-corner-lotus--left {
+  left: -64px;
+  transform: translateY(-50%) rotate(-10deg);
+}
+
+.conf-corner-lotus--right {
+  right: -64px;
+  transform: translateY(-50%) scaleX(-1) rotate(-10deg);
+}
+
+/* Minimal Header */
+.conf-header {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  border-bottom: 1px solid rgba(181, 136, 53, 0.18);
+  background: rgba(253, 248, 242, 0.68);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.conf-header-inner {
+  width: 100%;
+  max-width: var(--width-standard);
+  margin-inline: auto;
+  padding: 12px var(--gutter-x);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.conf-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--conf-espresso);
+  text-decoration: none;
+}
+
+.conf-brand-logo {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  display: block;
+}
+
+.conf-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.12;
+}
+
+.conf-brand-name {
+  font-family: var(--font-heading);
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--conf-espresso);
+}
+
+.conf-brand-sub {
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--conf-gold-deep);
+  margin-top: 2px;
+}
+
+.conf-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--conf-gold-deep);
+  border: 1px solid rgba(181, 136, 53, 0.42);
+  background: rgba(255, 253, 249, 0.92);
+  box-shadow: 0 2px 8px rgba(126, 92, 34, 0.07);
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.conf-back-link:hover {
+  border-color: rgba(181, 136, 53, 0.72);
+  background: #fffdf8;
+  transform: translateX(-2px);
+}
+
+/* Main Centered Stage */
+.conf-main {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 36px var(--gutter-x) 48px;
+}
+
+/* Single Unified Frosted Card */
+.conf-card {
+  width: min(760px, 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(252, 247, 239, 0.88) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--conf-gold-border);
+  border-radius: 26px;
+  box-shadow: var(--conf-shadow);
+  padding: 40px 44px 36px;
+  animation: conf-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Card Header — Tight, Centered, Symmetrical */
+.conf-card-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.conf-check-badge {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--conf-gold-gradient);
+  color: #fffdf8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 238, 194, 0.72);
+  box-shadow:
+    0 0 0 7px rgba(215, 182, 112, 0.2),
+    0 10px 24px rgba(168, 117, 35, 0.28),
+    inset 0 1px 0 rgba(255, 248, 224, 0.55);
+  margin: 0 auto 20px;
+}
+
+.conf-eyebrow-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.conf-eyebrow-line {
+  display: block;
+  width: 34px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(181, 136, 53, 0.7));
+}
+
+.conf-eyebrow-line:last-child {
+  background: linear-gradient(90deg, rgba(181, 136, 53, 0.7), transparent);
+}
+
+.conf-eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--conf-gold-deep);
+}
+
+.conf-title {
+  margin: 0 0 8px;
+  font-family: var(--font-heading);
+  font-size: clamp(1.75rem, 1.35rem + 1.3vw, 2.35rem);
+  font-weight: 600;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  color: var(--conf-espresso);
+}
+
+.conf-subtitle {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.56;
+  color: var(--conf-muted);
+  max-width: 480px;
+  text-wrap: balance;
+}
+
+/* Booking ID Box — Focal Point */
+.conf-id-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(248, 240, 228, 0.92) 0%, rgba(255, 253, 249, 0.96) 100%);
+  border: 1px solid rgba(181, 136, 53, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.conf-id-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.conf-id-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--conf-gold-deep);
+}
+
+.conf-id-value {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.55rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--conf-espresso);
+  word-break: break-all;
+}
+
+.conf-id-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.conf-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(181, 136, 53, 0.45);
+  background: #fffdf9;
+  color: var(--conf-gold-deep);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  white-space: nowrap;
+}
+
+.conf-copy-btn:hover {
+  border-color: rgba(181, 136, 53, 0.72);
+  background: #fffaf0;
+}
+
+.conf-copy-btn--copied {
+  background: var(--conf-gold-gradient);
+  border-color: rgba(255, 238, 194, 0.6);
+  color: #fffdf8;
+}
+
+/* Status Pills Row */
+.conf-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.conf-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.conf-pill--confirmed {
+  background: rgba(45, 106, 46, 0.09);
+  color: #245725;
+  border: 1px solid rgba(45, 106, 46, 0.22);
+}
+
+.conf-pill--pending {
+  background: rgba(181, 136, 53, 0.12);
+  color: var(--conf-gold-deep);
+  border: 1px solid rgba(181, 136, 53, 0.3);
+}
+
+.conf-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Gold Hairline Divider */
+.conf-divider {
+  width: 100%;
+  height: 1px;
+  margin: 26px 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(181, 136, 53, 0.34) 20%,
+    rgba(215, 182, 112, 0.56) 50%,
+    rgba(181, 136, 53, 0.34) 80%,
+    transparent 100%
+  );
+}
+
+/* Summary Details Grid (when session data exists) */
+.conf-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 28px;
+  margin: 0 0 24px;
+}
+
+.conf-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(181, 136, 53, 0.16);
+}
+
+.conf-detail-key {
+  font-size: 12px;
+  color: var(--conf-muted);
+}
+
+.conf-detail-val {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--conf-espresso);
+  word-break: break-word;
+}
+
+.conf-detail-val--mono {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  font-size: 13.5px;
+}
+
+.conf-detail-val--amount {
+  font-family: var(--font-heading);
+  font-size: 19px;
+  color: var(--conf-gold-deep);
+}
+
+/* Compact Privacy Callout (when opened directly without sessionStorage) */
+.conf-info-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: rgba(248, 240, 228, 0.6);
+  border: 1px solid rgba(181, 136, 53, 0.24);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--conf-umber);
+  margin-bottom: 24px;
+}
+
+.conf-info-strip svg {
+  flex: 0 0 auto;
+  color: var(--conf-gold);
+}
+
+/* Horizontal 3-Step Next Progress Strip */
+.conf-steps-title {
+  margin: 0 0 16px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--conf-gold-deep);
+}
+
+.conf-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+
+.conf-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+/* Connecting hairline between step circles */
+.conf-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 15px;
+  left: calc(50% + 22px);
+  width: calc(100% - 28px);
+  height: 1px;
+  background: linear-gradient(90deg, rgba(181, 136, 53, 0.55), rgba(181, 136, 53, 0.22));
+}
+
+.conf-step-circle {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid rgba(181, 136, 53, 0.34);
+  background: #fdf8f2;
+  color: var(--conf-muted);
+  position: relative;
+  z-index: 1;
+}
+
+.conf-step--done .conf-step-circle {
+  background: var(--conf-gold-gradient);
+  border-color: rgba(255, 238, 194, 0.65);
+  color: #fffdf8;
+}
+
+.conf-step--active .conf-step-circle {
+  background: #fffdf8;
+  border-color: var(--conf-gold);
+  color: var(--conf-gold-deep);
+  box-shadow: 0 0 0 4px rgba(215, 182, 112, 0.22);
+}
+
+.conf-step-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--conf-espresso);
+  margin: 0;
+  line-height: 1.3;
+}
+
+.conf-step-desc {
+  font-size: 12.5px;
+  color: var(--conf-muted);
+  line-height: 1.45;
+  margin: 0;
+  max-width: 190px;
+}
+
+/* Action Buttons — Centered, Clean */
+.conf-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.conf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 24px;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  border: 1px solid transparent;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.conf-btn--primary {
+  background: var(--conf-gold-gradient);
+  color: #fffdf8;
+  border-color: rgba(255, 238, 194, 0.58);
+  box-shadow:
+    0 6px 20px rgba(168, 117, 35, 0.28),
+    inset 0 1px 0 rgba(255, 248, 224, 0.5);
+}
+
+.conf-btn--primary:hover {
+  background: var(--conf-gold-gradient-hover);
+  transform: translateY(-1px);
+  box-shadow:
+    0 10px 24px rgba(168, 117, 35, 0.36),
+    inset 0 1px 0 rgba(255, 248, 224, 0.55);
+}
+
+.conf-btn--secondary {
+  background: rgba(255, 253, 249, 0.94);
+  color: var(--conf-gold-deep);
+  border-color: rgba(181, 136, 53, 0.44);
+}
+
+.conf-btn--secondary:hover {
+  background: #fffdf8;
+  border-color: var(--conf-gold-border-strong);
+  transform: translateY(-1px);
+}
+
+.conf-home-link-wrap {
+  margin-top: 16px;
+  text-align: center;
+}
+
+.conf-home-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--conf-muted);
+  transition: color 0.2s ease;
+}
+
+.conf-home-link:hover {
+  color: var(--conf-gold-deep);
+}
+
+/* Minimal Footer */
+.conf-footer {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: 18px var(--gutter-x) 24px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--conf-muted);
+}
+
+.conf-footer-links {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 4px;
+}
+
+.conf-footer-links a:hover {
+  color: var(--conf-gold-deep);
+}
+
+@keyframes conf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.conf-print-header {
+  display: none;
+}
+
+/* Mobile */
+@media (max-width: 767px) {
+  .conf-corner-lotus {
+    display: none;
+  }
+
+  .conf-header-inner {
+    padding: 11px 16px;
+  }
+
+  .conf-brand-logo {
+    width: 34px;
+    height: 34px;
+  }
+
+  .conf-brand-name {
+    font-size: 14px;
+  }
+
+  .conf-brand-sub {
+    display: none;
+  }
+
+  .conf-back-link {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+
+  .conf-main {
+    align-items: flex-start;
+    padding: 20px 16px 32px;
+  }
+
+  .conf-card {
+    padding: 26px 18px 24px;
+    border-radius: 20px;
+  }
+
+  .conf-card-head {
+    margin-bottom: 22px;
+  }
+
+  .conf-check-badge {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 16px;
+  }
+
+  .conf-eyebrow-line {
+    width: 24px;
+  }
+
+  .conf-title {
+    font-size: clamp(22px, 6vw, 26px);
+  }
+
+  .conf-subtitle {
+    font-size: 14px;
+  }
+
+  .conf-id-panel {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .conf-copy-btn {
+    width: 100%;
+  }
+
+  .conf-details-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .conf-steps {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .conf-step {
+    flex-direction: row;
+    text-align: left;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .conf-step:not(:last-child)::after {
+    display: none;
+  }
+
+  .conf-step-desc {
+    max-width: none;
+  }
+
+  .conf-actions {
+    flex-direction: column;
+    margin-top: 22px;
+  }
+
+  .conf-btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 374px) {
+  .conf-main {
+    padding: 16px 12px 26px;
+  }
+
+  .conf-card {
+    padding: 22px 14px 20px;
+  }
+}
+
+/* Official Print Receipt */
+@media print {
+  .conf-shell {
+    background: #ffffff !important;
+  }
+
+  .conf-corner-lotus,
+  .conf-header,
+  .conf-footer,
+  .conf-no-print {
+    display: none !important;
+  }
+
+  .conf-main {
+    padding: 0 !important;
+    align-items: flex-start !important;
+  }
+
+  .conf-card {
+    width: 100% !important;
+    border: 1px solid #d5c5ab !important;
+    box-shadow: none !important;
+    padding: 28px !important;
+    background: #ffffff !important;
+  }
+
+  .conf-print-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 14px;
+    margin-bottom: 20px;
+    border-bottom: 1.5px solid #2c1c0f;
+  }
+
+  .conf-check-badge {
+    display: none !important;
+  }
+}

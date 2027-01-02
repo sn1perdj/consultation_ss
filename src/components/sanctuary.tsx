@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Menu, Search, X } from 'lucide-react';
 import { devis, type DeviInfo } from '@/lib/devis';
 import JourneySection from '@/components/journey-section';
 import KundaliniSection from '@/components/kundalini-section';
@@ -269,9 +269,13 @@ export default function Sanctuary() {
             <a href="#meditation" className="top-nav-link">Meditation</a>
             <a href="#healing" className="top-nav-link">Healing</a>
             <a href="#about" className="top-nav-link">About</a>
-            <a href="#contact" className="top-nav-link">Contact</a>
+            <a href="/contact" className="top-nav-link">Contact</a>
           </nav>
-          <a href="#consultation" className="consult-btn">Consultation</a>
+          <a href="/consultation#track" className="header-track-btn">
+            <Search size={14} strokeWidth={2} aria-hidden="true" />
+            <span>Track Consultation</span>
+          </a>
+          <a href="/consultation" className="consult-btn">Book Consultation</a>
           <button
             type="button"
             className="mobile-menu-btn"
@@ -311,8 +315,9 @@ export default function Sanctuary() {
             <a href="#meditation" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Meditation</a>
             <a href="#healing" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Healing</a>
             <a href="#about" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>About</a>
-            <a href="#contact" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Contact</a>
-            <a href="#consultation" className="mobile-nav-consult" onClick={() => setMobileMenuOpen(false)}>Book Consultation</a>
+            <a href="/contact" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Contact</a>
+            <a href="/consultation#track" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Track Consultation</a>
+            <a href="/consultation" className="mobile-nav-consult" onClick={() => setMobileMenuOpen(false)}>Book Consultation</a>
           </nav>
         </div>
       )}
