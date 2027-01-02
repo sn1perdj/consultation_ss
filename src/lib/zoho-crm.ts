@@ -1,10 +1,46 @@
-import { moneyInr, personFullName, registrationSelections, type RegistrationRecord } from '@/lib/registration';
+import { moneyInr, personFullName, registrationSelections, type RegistrationRecord, type RegistrationStatus } from '@/lib/registration';
 
 export interface ZohoSyncResult {
   ok: boolean;
   skipped?: boolean;
   leadId?: string;
   error?: string;
+}
+
+export interface ZohoLeadSummary {
+  id: string;
+  refCode: string;
+  leadStatus: string;
+  modifiedTime: string;
+}
+
+const APP_TO_ZOHO_STATUS: Record<RegistrationStatus, string> = {
+  new: 'Not Contacted',
+  contacted: 'Contacted',
+  confirmed: 'Pre-Qualified',
+  closed: 'Not Qualified',
+  archived: 'Junk Lead',
+};
+
+const ZOHO_TO_APP_STATUS: Record<string, RegistrationStatus> = {
+  'not contacted': 'new',
+  'attempted to contact': 'contacted',
+  'contact in future': 'contacted',
+  contacted: 'contacted',
+  'pre-qualified': 'confirmed',
+  qualified: 'confirmed',
+  'not qualified': 'closed',
+  'lost lead': 'closed',
+  'junk lead': 'archived',
+};
+
+export function mapStatusToZoho(status: RegistrationStatus): string {
+  return APP_TO_ZOHO_STATUS[status] || 'Not Contacted';
+}
+
+export function mapZohoToStatus(zohoStatus: string | undefined | null): RegistrationStatus | null {
+  if (!zohoStatus) return null;
+  return ZOHO_TO_APP_STATUS[zohoStatus.trim().toLowerCase()] ?? null;
 }
 
 interface ZohoTokenResponse {
@@ -45,8 +81,9 @@ function getZohoConfig() {
   const accountsUrl = (process.env.ZOHO_ACCOUNTS_URL?.trim() || DEFAULT_ACCOUNTS_URL).replace(/\/+$/, '');
   const apiBase = (process.env.ZOHO_API_BASE?.trim() || '').replace(/\/+$/, '');
   const leadsModule = process.env.ZOHO_LEADS_MODULE?.trim() || DEFAULT_MODULE;
+  const useCustomFields = /^(1|true|yes)$/i.test(process.env.ZOHO_USE_CUSTOM_FIELDS?.trim() ?? '');
 
-  return { clientId, clientSecret, refreshToken, accountsUrl, apiBase, leadsModule };
+  return { clientId, clientSecret, refreshToken, accountsUrl, apiBase, leadsModule, useCustomFields };
 }
 
 export function isZohoCrmConfigured(): boolean {
@@ -100,114 +137,215 @@ async function getAccessToken(forceRefresh = false): Promise<CachedToken> {
   return cachedToken;
 }
 
+function formatDependents(record: RegistrationRecord): string {
+  const { dependents, moreDependents } = record.input;
+  if (dependents.length === 0 && !moreDependents) return '';
+
+  const items = dependents.map((d, idx) => {
+    const addressSummary = d.sameAddress
+      ? 'Same as primary applicant'
+      : [d.address1, d.address2, d.city, d.state, d.postalCode, d.country].filter(Boolean).join(', ');
+    const details = [
+      `${idx + 1}. ${d.fullName} (${d.attendeeType}, ${d.relationship})`,
+      `   DOB: ${d.dob} | Email: ${d.email || 'Guardian'} | Phone: ${d.phone || 'Guardian'}`,
+    ];
+    if (d.seat) details.push(`   Seat: ${d.seat}`);
+    details.push(`   Address: ${addressSummary}`);
+    return details.join('\n');
+  });
+
+  if (moreDependents) {
+    items.push('Note: Applicant indicated there are more than 3 additional attendees.');
+  }
+
+  return items.join('\n\n');
+}
+
+function formatUploadedIds(record: RegistrationRecord): string {
+  if (record.documents.length === 0) return '';
+  return record.documents
+    .map(doc => `• ${doc.key}: ${doc.name} (${Math.max(1, Math.round(doc.size / 1024))} KB)`)
+    .join('\n');
+}
+
+function formatConsents(record: RegistrationRecord): string {
+  const { input } = record;
+  return [
+    `Booking: ${input.bookingConsent ? 'Yes' : 'No'}`,
+    `Terms: ${input.termsConsent ? 'Yes' : 'No'}`,
+    `Balance: ${input.balanceConsent ? 'Yes' : 'No'}`,
+    `Marketing: ${input.marketingConsent ? 'Yes' : 'No'}`,
+  ].join(' | ');
+}
+
 function buildDescription(record: RegistrationRecord): string {
-  const { input, totals, source, documents } = record;
+  const { input, totals, source } = record;
   const { person } = input;
   const selections = registrationSelections(input);
   const products = record.products?.length ? record.products : [record.product];
+  const sections: string[] = [];
 
-  const lines: string[] = [
-    `Reference Code: ${record.refCode}`,
-    `Submission ID: ${record.id}`,
-    `Submitted At: ${record.createdAt}`,
-    `Form Status: ${record.status}`,
-    `Payment Status: ${record.paymentStatus}`,
-    `Payment Choice: ${input.paymentChoice}`,
-    '',
-    '--- Selected Programme(s) ---',
-  ];
+  sections.push(
+    [
+      'REGISTRATION SUMMARY',
+      `Reference Code: ${record.refCode}`,
+      `Submission ID: ${record.id}`,
+      `Submitted At: ${record.createdAt}`,
+      `Form Status: ${record.status}`,
+      `Payment Status: ${record.paymentStatus}`,
+      `Payment Choice: ${input.paymentChoice}`,
+    ].join('\n'),
+  );
 
+  const programmeLines = ['SELECTED PROGRAMME(S)'];
   for (const product of products) {
     const selection = selections.find(s => s.productId === product.id);
     const havanLabel = product.havan > 0 ? (selection?.havan ? 'Yes' : 'No') : 'N/A';
-    lines.push(
-      `• ${product.name} (${product.category} | ${product.mode})`,
-      `  Session: ${product.session || 'N/A'}`,
-      product.startDate ? `  Dates: ${product.startDate}${product.endDate ? ` to ${product.endDate}` : ''}` : '',
-      `  Havan: ${havanLabel}`,
-    );
+    programmeLines.push(`• ${product.name} (${product.category} | ${product.mode})`);
+    programmeLines.push(`  Session: ${product.session || 'N/A'}`);
+    if (product.startDate) {
+      programmeLines.push(`  Dates: ${product.startDate}${product.endDate ? ` to ${product.endDate}` : ''}`);
+    }
+    programmeLines.push(`  Havan: ${havanLabel}`);
   }
+  sections.push(programmeLines.join('\n'));
 
-  lines.push(
-    '',
-    '--- Payment Summary (INR) ---',
-    `Attendees: ${totals.people}`,
-    `Per Person: ${moneyInr(totals.perPerson)}`,
-    `Total: ${moneyInr(totals.total)}`,
-    `Due Now: ${moneyInr(totals.due)}`,
-    `Balance Remaining: ${moneyInr(totals.balance)}`,
-    '',
-    '--- Applicant Details ---',
-    `Full Name: ${personFullName(person)}`,
-    `DOB: ${person.dob || 'N/A'}`,
-    `Gender: ${person.gender || 'N/A'}`,
-    `Marital Status: ${person.maritalStatus || 'N/A'}`,
-    `Registering From: ${input.registeringFrom || 'N/A'}`,
-    `Seat Preference: ${input.seat || 'N/A'}`,
-    `Emergency Contact: ${person.emergencyName || 'N/A'}${person.emergencyPhone ? ` (${person.emergencyPhone})` : ''}`,
-    `Address: ${[person.address1, person.address2, person.city, person.state, person.postalCode, person.country].filter(Boolean).join(', ')}`,
+  sections.push(
+    [
+      'PAYMENT SUMMARY (INR)',
+      `Attendees: ${totals.people}`,
+      `Per Person: ${moneyInr(totals.perPerson)}`,
+      `Total: ${moneyInr(totals.total)}`,
+      `Due Now: ${moneyInr(totals.due)}`,
+      `Balance Remaining: ${moneyInr(totals.balance)}`,
+    ].join('\n'),
   );
 
-  if (input.dependents.length > 0 || input.moreDependents) {
-    lines.push('', '--- Additional Attendees ---');
-    input.dependents.forEach((d, idx) => {
-      const addressSummary = d.sameAddress
-        ? 'Same as primary applicant'
-        : [d.address1, d.address2, d.city, d.state, d.postalCode, d.country].filter(Boolean).join(', ');
-      lines.push(
-        `${idx + 1}. ${d.fullName} (${d.attendeeType}, ${d.relationship})`,
-        `   DOB: ${d.dob} | Email: ${d.email || 'Guardian'} | Phone: ${d.phone || 'Guardian'}`,
-        d.seat ? `   Seat: ${d.seat}` : '',
-        `   Address: ${addressSummary}`,
-      );
-    });
-    if (input.moreDependents) {
-      lines.push('Note: Applicant indicated there are more than 3 additional attendees.');
-    }
+  sections.push(
+    [
+      'APPLICANT DETAILS',
+      `Full Name: ${personFullName(person)}`,
+      `DOB: ${person.dob || 'N/A'}`,
+      `Gender: ${person.gender || 'N/A'}`,
+      `Marital Status: ${person.maritalStatus || 'N/A'}`,
+      `Registering From: ${input.registeringFrom || 'N/A'}`,
+      `Seat Preference: ${input.seat || 'N/A'}`,
+      `Emergency Contact: ${person.emergencyName || 'N/A'}${person.emergencyPhone ? ` (${person.emergencyPhone})` : ''}`,
+      `Address: ${[person.address1, person.address2, person.city, person.state, person.postalCode, person.country].filter(Boolean).join(', ')}`,
+    ].join('\n'),
+  );
+
+  const dependentsText = formatDependents(record);
+  if (dependentsText) {
+    sections.push(`ADDITIONAL ATTENDEES\n${dependentsText}`);
   }
 
   if (input.healthInterests.length > 0) {
-    lines.push('', `Health Interests: ${input.healthInterests.join(', ')}`);
+    sections.push(`HEALTH INTERESTS\n${input.healthInterests.join(', ')}`);
   }
 
   if (input.volunteerReason || input.volunteerSkills.length > 0) {
-    lines.push('', '--- Volunteer Details ---');
-    if (input.volunteerSkills.length > 0) lines.push(`Skills: ${input.volunteerSkills.join(', ')}`);
-    if (input.volunteerReason) lines.push(`Reason: ${input.volunteerReason}`);
+    const volLines = ['VOLUNTEER DETAILS'];
+    if (input.volunteerSkills.length > 0) volLines.push(`Skills: ${input.volunteerSkills.join(', ')}`);
+    if (input.volunteerReason) volLines.push(`Reason: ${input.volunteerReason}`);
+    sections.push(volLines.join('\n'));
   }
 
   if (input.message) {
-    lines.push('', '--- Message ---', input.message);
+    sections.push(`MESSAGE\n${input.message}`);
   }
 
-  lines.push(
-    '',
-    '--- Consents & Source ---',
-    `Referral: ${input.referral || 'N/A'}`,
-    `Booking Consent: ${input.bookingConsent ? 'Yes' : 'No'} | Terms Consent: ${input.termsConsent ? 'Yes' : 'No'} | Balance Consent: ${input.balanceConsent ? 'Yes' : 'No'} | Marketing Consent: ${input.marketingConsent ? 'Yes' : 'No'}`,
+  sections.push(
+    [
+      'CONSENTS & SOURCE',
+      `Referral: ${input.referral || 'N/A'}`,
+      `Consents: ${formatConsents(record)}`,
+      source.utmSource || source.utmMedium || source.utmCampaign
+        ? `UTM: source=${source.utmSource || '-'}, medium=${source.utmMedium || '-'}, campaign=${source.utmCampaign || '-'}`
+        : `Source Page: ${source.page}`,
+    ].join('\n'),
+  );
+
+  const uploadedIdsText = formatUploadedIds(record);
+  if (uploadedIdsText) {
+    sections.push(`UPLOADED PHOTO IDs (view in Admin Dashboard)\n${uploadedIdsText}`);
+  }
+
+  return clip(sections.join('\n\n'), 32000);
+}
+
+function buildAdditionalDescription(record: RegistrationRecord): string {
+  const { input, source } = record;
+  const { person } = input;
+  const products = record.products?.length ? record.products : [record.product];
+  const sections: string[] = [];
+
+  const sessionLines = products
+    .filter(p => p.session)
+    .map(p => `• ${p.name}: ${p.session}`);
+  if (sessionLines.length > 0) {
+    sections.push(`SESSION DETAILS\n${sessionLines.join('\n')}`);
+  }
+
+  const extraApplicant: string[] = [];
+  if (input.seat) extraApplicant.push(`Seat Preference: ${input.seat}`);
+  if (person.emergencyName || person.emergencyPhone) {
+    extraApplicant.push(`Emergency Contact: ${person.emergencyName || 'N/A'}${person.emergencyPhone ? ` (${person.emergencyPhone})` : ''}`);
+  }
+  if (extraApplicant.length > 0) {
+    sections.push(`SEAT & EMERGENCY CONTACT\n${extraApplicant.join('\n')}`);
+  }
+
+  const dependentsText = formatDependents(record);
+  if (dependentsText) {
+    sections.push(`ADDITIONAL ATTENDEES\n${dependentsText}`);
+  }
+
+  if (input.volunteerReason || input.volunteerSkills.length > 0) {
+    const volLines = ['VOLUNTEER DETAILS'];
+    if (input.volunteerSkills.length > 0) volLines.push(`Skills: ${input.volunteerSkills.join(', ')}`);
+    if (input.volunteerReason) volLines.push(`Reason: ${input.volunteerReason}`);
+    sections.push(volLines.join('\n'));
+  }
+
+  if (input.message) {
+    sections.push(`APPLICANT MESSAGE\n${input.message}`);
+  }
+
+  const metaLines = [
+    `Consents: ${formatConsents(record)}`,
     source.utmSource || source.utmMedium || source.utmCampaign
       ? `UTM: source=${source.utmSource || '-'}, medium=${source.utmMedium || '-'}, campaign=${source.utmCampaign || '-'}`
       : `Source Page: ${source.page}`,
-  );
+  ];
+  sections.push(`CONSENTS & SOURCE\n${metaLines.join('\n')}`);
 
-  if (documents.length > 0) {
-    lines.push('', '--- Uploaded Photo IDs (view in Admin Dashboard) ---');
-    for (const doc of documents) {
-      lines.push(`• ${doc.key}: ${doc.name} (${Math.max(1, Math.round(doc.size / 1024))} KB)`);
-    }
+  const uploadedIdsText = formatUploadedIds(record);
+  if (uploadedIdsText) {
+    sections.push(`UPLOADED PHOTO IDs (view in Admin Dashboard)\n${uploadedIdsText}`);
   }
 
-  return clip(lines.filter(Boolean).join('\n'), 32000);
+  return clip(sections.join('\n\n'), 32000);
 }
 
-export function buildRegistrationLeadPayload(record: RegistrationRecord): Record<string, string> {
+const isIsoDate = (value: string | undefined): boolean => /^\d{4}-\d{2}-\d{2}$/.test(value ?? '');
+
+export function buildRegistrationLeadPayload(
+  record: RegistrationRecord,
+  options?: { useCustomFields?: boolean },
+): Record<string, string | number> {
   const { person } = record.input;
+  const selections = registrationSelections(record.input);
+  const products = record.products?.length ? record.products : [record.product];
+  const primaryProduct = products[0];
+  const primarySelection = selections.find(s => s.productId === primaryProduct.id);
   const firstName = [person.firstName, person.middleName].filter(Boolean).join(' ');
   const lastName = person.lastName || person.firstName || record.refCode;
   const street = [person.address1, person.address2].filter(Boolean).join(', ');
-  const category = record.product.category || 'Shiva Science';
+  const category = primaryProduct.category || 'Shiva Science';
+  const useCustomFields = options?.useCustomFields ?? getZohoConfig().useCustomFields;
 
-  const payload: Record<string, string> = {
+  const payload: Record<string, string | number> = {
     Company: clip(category, 200),
     First_Name: clip(firstName, 40),
     Last_Name: clip(lastName, 80),
@@ -215,14 +353,39 @@ export function buildRegistrationLeadPayload(record: RegistrationRecord): Record
     Phone: clip(person.phone, 30),
     Mobile: clip(person.phone, 30),
     Lead_Source: clip(record.input.referral || record.source.utmSource || 'Website Form', 120),
-    Lead_Status: 'Not Contacted',
+    Lead_Status: mapStatusToZoho(record.status),
     Street: clip(street, 250),
     City: clip(person.city, 100),
     State: clip(person.state, 100),
     Zip_Code: clip(person.postalCode, 30),
     Country: clip(person.country, 100),
-    Description: buildDescription(record),
+    Description: useCustomFields ? buildAdditionalDescription(record) : buildDescription(record),
   };
+
+  if (useCustomFields) {
+    const customFields: Record<string, string | number> = {
+      Reference_Code: clip(record.refCode, 50),
+      Programme_Category: clip(category, 100),
+      Programme_Name: clip(products.map(p => p.name).join(', '), 255),
+      Programme_Mode: clip(primaryProduct.mode, 50),
+      Havan_Selected: primaryProduct.havan > 0 ? (primarySelection?.havan ? 'Yes' : 'No') : 'N/A',
+      Payment_Status: clip(record.paymentStatus, 40),
+      Payment_Choice: clip(record.input.paymentChoice, 40),
+      Attendees_Count: record.totals.people,
+      Total_Amount_INR: record.totals.total,
+      Due_Amount_INR: record.totals.due,
+      Balance_Amount_INR: record.totals.balance,
+      Gender: clip(person.gender, 40),
+      Marital_Status: clip(person.maritalStatus, 40),
+      Registering_From: clip(record.input.registeringFrom, 50),
+    };
+
+    if (isIsoDate(person.dob)) customFields.Date_of_Birth = person.dob;
+    if (isIsoDate(primaryProduct.startDate)) customFields.Start_Date = primaryProduct.startDate;
+    if (isIsoDate(primaryProduct.endDate)) customFields.End_Date = primaryProduct.endDate;
+
+    Object.assign(payload, customFields);
+  }
 
   return Object.fromEntries(Object.entries(payload).filter(([, value]) => value !== ''));
 }
@@ -279,4 +442,104 @@ export async function syncRegistrationToZohoLead(record: RegistrationRecord): Pr
   }
 
   return { ok: false, error: 'Failed to authenticate with Zoho CRM.' };
+}
+
+async function zohoRequest(path: string, init: RequestInit = {}): Promise<Response> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const token = await getAccessToken(attempt > 0);
+    const response = await fetch(`${token.apiDomain}${path}`, {
+      ...init,
+      headers: {
+        Authorization: `Zoho-oauthtoken ${token.accessToken}`,
+        ...(init.headers || {}),
+      },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    if (response.status === 401 && attempt === 0) {
+      cachedToken = null;
+      continue;
+    }
+    return response;
+  }
+  throw new Error('Failed to authenticate with Zoho CRM.');
+}
+
+export async function findZohoLeadIdByRefCode(refCode: string): Promise<string | null> {
+  if (!isZohoCrmConfigured() || !refCode.trim()) return null;
+  const { leadsModule } = getZohoConfig();
+  const criteria = `(Reference_Code:equals:${refCode.trim()})`;
+  const response = await zohoRequest(
+    `/crm/v6/${encodeURIComponent(leadsModule)}/search?criteria=${encodeURIComponent(criteria)}`,
+  );
+  if (response.status === 204) return null;
+  const data = (await response.json().catch(() => ({}))) as { data?: Array<{ id?: string }> };
+  return response.ok ? data.data?.[0]?.id ?? null : null;
+}
+
+export async function updateZohoLeadStatus(record: RegistrationRecord): Promise<ZohoSyncResult> {
+  if (!isZohoCrmConfigured()) {
+    return { ok: false, skipped: true, error: 'Zoho CRM credentials are not configured.' };
+  }
+  const { leadsModule } = getZohoConfig();
+  try {
+    const leadId = record.zohoLeadId || (await findZohoLeadIdByRefCode(record.refCode));
+    if (!leadId) {
+      return { ok: false, skipped: true, error: `No Zoho Lead found for ${record.refCode}.` };
+    }
+    const response = await zohoRequest(`/crm/v6/${encodeURIComponent(leadsModule)}/${encodeURIComponent(leadId)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        data: [{ Lead_Status: mapStatusToZoho(record.status) }],
+        trigger: [],
+      }),
+    });
+    const payload = (await response.json().catch(() => ({}))) as ZohoCreateResponse;
+    const item = payload.data?.[0];
+    if (response.ok && item?.status === 'success') {
+      return { ok: true, leadId };
+    }
+    const detailError = item?.message || payload.message || `HTTP ${response.status}`;
+    return { ok: false, error: `Zoho status update failed: ${detailError}` };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : 'Unknown Zoho CRM error' };
+  }
+}
+
+export async function fetchZohoLeadsForSync(): Promise<ZohoLeadSummary[]> {
+  if (!isZohoCrmConfigured()) return [];
+  const { leadsModule, useCustomFields } = getZohoConfig();
+  const fields = useCustomFields
+    ? 'id,Reference_Code,Lead_Status,Modified_Time'
+    : 'id,Lead_Status,Modified_Time';
+  const leads: ZohoLeadSummary[] = [];
+  let pageToken: string | undefined;
+
+  for (let page = 0; page < 5; page += 1) {
+    const qs = new URLSearchParams({ fields, per_page: '200' });
+    if (pageToken) qs.set('page_token', pageToken);
+    const response = await zohoRequest(`/crm/v6/${encodeURIComponent(leadsModule)}?${qs.toString()}`);
+    if (response.status === 204) break;
+    const data = (await response.json().catch(() => ({}))) as {
+      data?: Array<{ id?: string; Reference_Code?: string; Lead_Status?: string; Modified_Time?: string }>;
+      info?: { more_records?: boolean; next_page_token?: string };
+    };
+    if (!response.ok) {
+      throw new Error(`Failed to fetch Zoho Leads (${response.status}).`);
+    }
+    for (const row of data.data ?? []) {
+      if (row.id && row.Lead_Status) {
+        leads.push({
+          id: row.id,
+          refCode: (row.Reference_Code ?? '').trim(),
+          leadStatus: row.Lead_Status,
+          modifiedTime: row.Modified_Time ?? '',
+        });
+      }
+    }
+    if (!data.info?.more_records || !data.info.next_page_token) break;
+    pageToken = data.info.next_page_token;
+  }
+
+  return leads;
 }

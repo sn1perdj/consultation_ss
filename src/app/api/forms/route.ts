@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { NextResponse, type NextRequest } from 'next/server';
 import { isAdminAuthenticated } from '@/lib/admin-auth';
 import { hasInPersonProgramme, normalizeRegistration, parseRegistration, productSessions, registrationSelections, selectedProducts, REGISTRATION_STATUSES, registrationTotals, validateRegistration, type RegistrationDocument, type RegistrationRecord } from '@/lib/registration';
-import { getRegistration, listRegistrations, saveRegistration, validRegistrationId } from '@/lib/registration-store';
+import { getRegistration, listRegistrations, saveRegistration, setRegistrationZohoLeadId, validRegistrationId } from '@/lib/registration-store';
 import { syncRegistrationToZohoLead } from '@/lib/zoho-crm';
 
 export const runtime = 'nodejs';
@@ -93,7 +93,9 @@ export async function POST(request: Request) {
     if (!existing) {
       await saveRegistration(record, files);
       const zoho = await syncRegistrationToZohoLead(record);
-      if (!zoho.ok && !zoho.skipped) {
+      if (zoho.ok && zoho.leadId) {
+        await setRegistrationZohoLeadId(record.id, zoho.leadId).catch(() => {});
+      } else if (!zoho.ok && !zoho.skipped) {
         console.error(`[Zoho CRM] Failed to sync ${record.refCode}: ${zoho.error}`);
       }
     }

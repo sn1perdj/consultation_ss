@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronDown, ClipboardList, Download, ExternalLink, LoaderCircle, Mail, Phone, RefreshCw, Search, Users } from 'lucide-react';
+import { Archive, ChevronDown, ClipboardList, Download, ExternalLink, LoaderCircle, Mail, Phone, RefreshCw, RotateCcw, Search, Trash2, Users } from 'lucide-react';
 import { moneyInr, personFullName, REGISTRATION_STATUSES, type RegistrationRecord, type RegistrationStatus } from '@/lib/registration';
 import '@/styles/registration-admin.css';
 
@@ -21,7 +21,7 @@ function DetailGrid({ value }: { value: object }) {
   });
   return <dl className="form-admin-details">{entries.map(([key, v]) => <div key={key}><dt>{labels[key] || key}</dt><dd>{displayValue(v)}</dd></div>)}</dl>;
 }
-function SubmissionRow({ record, onSave }: { record: RegistrationRecord; onSave: (value: RegistrationRecord) => void }) {
+function SubmissionRow({ record, onSave, onDelete }: { record: RegistrationRecord; onSave: (value: RegistrationRecord) => void; onDelete: (value: RegistrationRecord) => void }) {
   const [expanded, setExpanded] = useState(false);
   const [status, setStatus] = useState(record.status);
   const [notes, setNotes] = useState(record.adminNotes);
@@ -40,8 +40,21 @@ function SubmissionRow({ record, onSave }: { record: RegistrationRecord; onSave:
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Connection interrupted. Please try again.'); }
     finally { setSaving(false); }
   }
+  async function removePermanently() {
+    const label = `${personFullName(record.input.person)} (${record.refCode})`;
+    if (!window.confirm(`Permanently delete ${label} and its uploaded IDs? This cannot be undone.`)) return;
+    setSaving(true); setMessage('');
+    try {
+      const response = await fetch(`/api/forms/${record.id}`, { method: 'DELETE' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to delete submission.');
+      onDelete(record);
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Unable to delete submission.'); }
+    finally { setSaving(false); }
+  }
   const { input, product, totals } = record;
   const isNew = record.status === 'new';
+  const isArchived = record.status === 'archived';
   return <article className={`form-admin-row-wrap${isNew ? ' is-new' : ''}${expanded ? ' is-expanded' : ''}`} aria-labelledby={`form-name-${record.id}`}>
     <div
       className="form-admin-row"
@@ -76,12 +89,18 @@ function SubmissionRow({ record, onSave }: { record: RegistrationRecord; onSave:
       <div className="form-admin-row-actions" onClick={e => e.stopPropagation()}>
         <span className={`form-admin-status is-${record.status}`}>{record.status}</span>
         <div className="form-admin-quick-btns">
-          {record.status !== 'contacted' && record.status !== 'confirmed' && (
-            <button type="button" className="form-admin-quick-btn is-contacted" disabled={saving} onClick={() => void persist('contacted', notes)}>Contacted</button>
-          )}
-          {record.status !== 'confirmed' && (
-            <button type="button" className="form-admin-quick-btn is-confirmed" disabled={saving} onClick={() => void persist('confirmed', notes)}>Confirm</button>
-          )}
+          {!isArchived ? <>
+            {record.status !== 'contacted' && record.status !== 'confirmed' && (
+              <button type="button" className="form-admin-quick-btn is-contacted" disabled={saving} onClick={() => void persist('contacted', notes)}>Contacted</button>
+            )}
+            {record.status !== 'confirmed' && (
+              <button type="button" className="form-admin-quick-btn is-confirmed" disabled={saving} onClick={() => void persist('confirmed', notes)}>Confirm</button>
+            )}
+            <button type="button" className="form-admin-quick-btn is-archive" disabled={saving} onClick={() => void persist('archived', notes)} title="Move to Archived tab"><Archive size={12} aria-hidden="true" />Archive</button>
+          </> : <>
+            <button type="button" className="form-admin-quick-btn is-restore" disabled={saving} onClick={() => void persist('closed', notes)} title="Restore from Archived"><RotateCcw size={12} aria-hidden="true" />Restore</button>
+            <button type="button" className="form-admin-quick-btn is-delete" disabled={saving} onClick={() => void removePermanently()} title="Permanently delete submission"><Trash2 size={12} aria-hidden="true" />Delete</button>
+          </>}
           <select
             className="form-admin-quick-select"
             aria-label={`Change status for ${personFullName(input.person)}`}
@@ -135,6 +154,7 @@ export default function FormAdminPanel({ refreshVersion = 0, onNewCountChange }:
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
+  const [syncingZoho, setSyncingZoho] = useState(false);
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0);
   const [notice, setNotice] = useState('');
@@ -153,6 +173,17 @@ export default function FormAdminPanel({ refreshVersion = 0, onNewCountChange }:
     const timer = setTimeout(() => void load(controller.signal), 0);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [load, version, refreshVersion]);
+  async function syncFromZoho() {
+    setSyncingZoho(true); setError('');
+    try {
+      const response = await fetch('/api/forms/zoho-sync', { method: 'POST' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Zoho sync failed.');
+      setNotice(data.updated > 0 ? `Synced ${data.updated} status ${data.updated === 1 ? 'change' : 'changes'} from Zoho CRM.` : `Zoho CRM is up to date (${data.checked} leads checked).`);
+      setVersion(v => v + 1);
+    } catch (error) { setError(error instanceof Error ? error.message : 'Unable to sync from Zoho CRM.'); }
+    finally { setSyncingZoho(false); }
+  }
   async function downloadAll() {
     setExporting(true); setError('');
     try {
@@ -172,13 +203,13 @@ export default function FormAdminPanel({ refreshVersion = 0, onNewCountChange }:
     <section className="form-admin-panel" aria-labelledby="form-submissions-title">
       <header className="form-admin-panel-head"><div className="form-admin-panel-title"><span className="form-admin-title-icon"><ClipboardList size={18} aria-hidden="true" /></span><div><h2 id="form-submissions-title">Submissions</h2><p>Applications, attendee details and follow-ups.</p></div></div><div className="form-admin-panel-actions"><Link href="/form" target="_blank" className="admin-btn"><ExternalLink size={15} aria-hidden="true" />Open form</Link><button className="admin-btn is-primary" type="button" disabled={loading || exporting || total === 0} onClick={() => void downloadAll()}><Download size={15} aria-hidden="true" />{exporting ? 'Exporting…' : 'Export results'}</button></div></header>
       <div className="form-admin-status-tabs" role="group" aria-label="Filter submissions by status">{(['all', ...REGISTRATION_STATUSES] as const).map(s => <button key={s} type="button" aria-pressed={status === s} className={status === s ? 'is-active' : ''} onClick={() => { setStatus(s); setPage(1); }}>{s === 'all' ? 'All submissions' : s.charAt(0).toUpperCase() + s.slice(1)}</button>)}</div>
-      <div className="form-admin-toolbar"><form className="form-admin-search" onSubmit={e => { e.preventDefault(); setSearch(query.trim()); setPage(1); }}><label className="form-admin-search-input"><Search size={16} aria-hidden="true" /><span className="form-admin-sr-only">Search form submissions</span><input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search name, email, phone or reference" maxLength={200} /></label><button className="admin-btn" type="submit">Search</button></form><button className="admin-btn form-admin-refresh" type="button" onClick={() => setVersion(v => v + 1)} disabled={loading}><RefreshCw size={15} aria-hidden="true" />Refresh</button></div>
+      <div className="form-admin-toolbar"><form className="form-admin-search" onSubmit={e => { e.preventDefault(); setSearch(query.trim()); setPage(1); }}><label className="form-admin-search-input"><Search size={16} aria-hidden="true" /><span className="form-admin-sr-only">Search form submissions</span><input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search name, email, phone or reference" maxLength={200} /></label><button className="admin-btn" type="submit">Search</button></form><button className="admin-btn" type="button" onClick={() => void syncFromZoho()} disabled={loading || syncingZoho}><RefreshCw size={15} aria-hidden="true" />{syncingZoho ? 'Syncing…' : 'Sync Zoho'}</button><button className="admin-btn form-admin-refresh" type="button" onClick={() => setVersion(v => v + 1)} disabled={loading}><RefreshCw size={15} aria-hidden="true" />Refresh</button></div>
       <div className="form-admin-results" role="status"><span>{loading ? 'Loading submissions…' : `${total} ${total === 1 ? 'submission' : 'submissions'}${search ? ` matching “${search}”` : ''}`}</span>{(search || status !== 'all') && <button type="button" onClick={() => { setQuery(''); setSearch(''); setStatus('all'); setPage(1); }}>Clear filters</button>}</div>
       {notice && <p className="form-admin-notice" role="status">{notice}</p>}
       {error && <div className="form-admin-error" role="alert">{error}<button type="button" onClick={() => setVersion(v => v + 1)}>Try again</button></div>}
       {loading && <div className="form-admin-loading"><LoaderCircle size={20} aria-hidden="true" /><span>Loading applications</span></div>}
-      {!loading && !error && records.length === 0 && <div className="form-admin-empty"><span className="form-admin-empty-icon"><ClipboardList size={24} aria-hidden="true" /></span><h3>{search || status !== 'all' ? 'No matching submissions' : 'No submissions yet'}</h3><p>{search || status !== 'all' ? 'Try another search or clear the filters.' : 'Applications submitted through your form will appear here.'}</p>{!search && status === 'all' && <Link className="admin-btn" href="/form" target="_blank"><ExternalLink size={14} aria-hidden="true" />Open registration form</Link>}</div>}
-      {!loading && !error && records.length > 0 && <div className="form-admin-list">{records.map(record => <SubmissionRow key={`${record.id}-${record.updatedAt}`} record={record} onSave={updated => { setRecords(old => old.map(r => r.id === updated.id ? updated : r)); setNotice(`Status updated to ${updated.status} for ${updated.refCode}.`); setVersion(v => v + 1); }} />)}</div>}
+      {!loading && !error && records.length === 0 && <div className="form-admin-empty"><span className="form-admin-empty-icon"><ClipboardList size={24} aria-hidden="true" /></span><h3>{status === 'archived' && !search ? 'No archived submissions' : search || status !== 'all' ? 'No matching submissions' : 'No submissions yet'}</h3><p>{status === 'archived' && !search ? 'Archive submissions from any tab first, then restore or permanently delete them here.' : search || status !== 'all' ? 'Try another search or clear the filters.' : 'Applications submitted through your form will appear here.'}</p>{!search && status === 'all' && <Link className="admin-btn" href="/form" target="_blank"><ExternalLink size={14} aria-hidden="true" />Open registration form</Link>}</div>}
+      {!loading && !error && records.length > 0 && <div className="form-admin-list">{records.map(record => <SubmissionRow key={`${record.id}-${record.updatedAt}`} record={record} onSave={updated => { setRecords(old => old.map(r => r.id === updated.id ? updated : r)); setNotice(updated.status === 'archived' ? `Archived ${updated.refCode}. Open the Archived tab to restore or permanently delete it.` : `Status updated to ${updated.status} for ${updated.refCode}.`); setVersion(v => v + 1); }} onDelete={deleted => { setRecords(old => old.filter(r => r.id !== deleted.id)); setNotice(`Permanently deleted ${deleted.refCode}.`); setVersion(v => v + 1); }} />)}</div>}
       {!loading && total > 25 && <nav className="form-admin-pagination" aria-label="Submission pages"><button className="admin-btn" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Previous</button><span>Page {page} of {Math.ceil(total / 25)}</span><button className="admin-btn" disabled={page * 25 >= total} onClick={() => setPage(p => p + 1)}>Next</button></nav>}
     </section>
   </div>;

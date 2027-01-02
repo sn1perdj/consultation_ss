@@ -551,7 +551,7 @@ export const SEAT_OPTIONS = ['Meditation chair with back support [Front Section]
 export const RELATIONSHIPS = ['Spouse', 'Son', 'Daughter', 'Parent', 'Sibling', 'Friend', 'Other'];
 export const GENDERS = ['Male', 'Female', 'Other'];
 export const MARITAL_STATUSES = ['Married', 'Single', 'Separated', 'Divorced', 'Widowed'];
-export const REGISTRATION_STATUSES = ['new', 'contacted', 'confirmed', 'closed'] as const;
+export const REGISTRATION_STATUSES = ['new', 'contacted', 'confirmed', 'closed', 'archived'] as const;
 export type RegistrationStatus = typeof REGISTRATION_STATUSES[number];
 export type PaymentChoice = 'full' | 'token' | 'none';
 export interface RegistrationAddress { country: string; state: string; city: string; postalCode: string; address1: string; address2: string; }
@@ -576,6 +576,7 @@ export interface RegistrationRecord {
   id: string; refCode: string; createdAt: string; updatedAt: string; status: RegistrationStatus; adminNotes: string;
   input: RegistrationInput; product: RegistrationProduct; products?: RegistrationProduct[]; totals: ReturnType<typeof registrationTotals>;
   documents: RegistrationDocument[]; paymentStatus: 'not_required' | 'pending';
+  zohoLeadId?: string;
   submissionAccessHash?: string;
   source: { page: string; utmSource: string; utmMedium: string; utmCampaign: string };
 }

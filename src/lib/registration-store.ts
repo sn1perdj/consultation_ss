@@ -46,7 +46,7 @@ export async function saveRegistration(record: RegistrationRecord, files: Map<st
 export async function listRegistrations(query: string, status: string, page: number) {
   const size = 25, offset = (page - 1) * size;
   if (registrationStorage() === 'postgres') {
-    const filter = `($1 = '' OR concat_ws(' ', record->>'refCode', record->'input'->'person'->>'firstName', record->'input'->'person'->>'middleName', record->'input'->'person'->>'lastName', record->'input'->'person'->>'email', record->'input'->'person'->>'phone', record->'product'->>'name', record->>'products') ILIKE $2 ESCAPE '\\') AND ($3 = 'all' OR record->>'status' = $3)`;
+    const filter = `($1 = '' OR concat_ws(' ', record->>'refCode', record->'input'->'person'->>'firstName', record->'input'->'person'->>'middleName', record->'input'->'person'->>'lastName', record->'input'->'person'->>'email', record->'input'->'person'->>'phone', record->'product'->>'name', record->>'products') ILIKE $2 ESCAPE '\\') AND (($3 = 'all' AND record->>'status' <> 'archived') OR ($3 <> 'all' AND record->>'status' = $3))`;
     const args = [query, `%${query.replace(/[\\%_]/g, '\\$&')}%`, status];
     const [count, newCount, result] = await Promise.all([
       getDb().query<{ count: string }>(`SELECT COUNT(*) FROM registration_forms WHERE ${filter}`, args),
@@ -61,7 +61,7 @@ export async function listRegistrations(query: string, status: string, page: num
   const records = await Promise.all(names.map(async n => (JSON.parse(await fs.readFile(path.join(directory, n), 'utf8')) as LocalRecord).record));
   const newCount = records.filter(r => r.status === 'new').length;
   const q = query.toLowerCase();
-  const filtered = records.filter(r => (status === 'all' || r.status === status) && [r.refCode, r.input.person.firstName, r.input.person.middleName, r.input.person.lastName, r.input.person.email, r.input.person.phone, ...(r.products || [r.product]).map(p => p.name)].join(' ').toLowerCase().includes(q)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const filtered = records.filter(r => (status === 'all' ? r.status !== 'archived' : r.status === status) && [r.refCode, r.input.person.firstName, r.input.person.middleName, r.input.person.lastName, r.input.person.email, r.input.person.phone, ...(r.products || [r.product]).map(p => p.name)].join(' ').toLowerCase().includes(q)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return { submissions: filtered.slice(offset, offset + size), total: filtered.length, newCount, page, storage: 'local' };
 }
 // Serialize local admin updates so two requests cannot overwrite the same file concurrently.
@@ -82,6 +82,107 @@ export async function updateRegistration(id: string, status: RegistrationStatus,
     try { await fs.writeFile(temp, JSON.stringify(data), { mode: 0o600 }); await fs.rename(temp, target); }
     finally { await fs.unlink(temp).catch(() => {}); }
     return data.record;
+  });
+  localUpdate = job.catch(() => {});
+  return job;
+}
+export async function setRegistrationZohoLeadId(id: string, zohoLeadId: string): Promise<void> {
+  if (!validRegistrationId(id) || !zohoLeadId.trim()) return;
+  if (registrationStorage() === 'postgres') {
+    await getDb().query(
+      `UPDATE registration_forms SET record = record || jsonb_build_object('zohoLeadId', $2::text) WHERE id = $1`,
+      [id, zohoLeadId.trim()],
+    );
+    return;
+  }
+  assertLocalAllowed();
+  const job = localUpdate.then(async () => {
+    const target = path.join(directory, `${id}.json`);
+    let data: LocalRecord;
+    try { data = JSON.parse(await fs.readFile(target, 'utf8')) as LocalRecord; }
+    catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return; throw error; }
+    data.record = { ...data.record, zohoLeadId: zohoLeadId.trim() };
+    const temp = `${target}.${randomUUID()}.tmp`;
+    try { await fs.writeFile(temp, JSON.stringify(data), { mode: 0o600 }); await fs.rename(temp, target); }
+    finally { await fs.unlink(temp).catch(() => {}); }
+  });
+  localUpdate = job.catch(() => {});
+  return job;
+}
+export async function findRegistrationByZoho(opts: { zohoLeadId?: string; refCode?: string }): Promise<RegistrationRecord | null> {
+  const leadId = opts.zohoLeadId?.trim() || '';
+  const refCode = opts.refCode?.trim() || '';
+  if (!leadId && !refCode) return null;
+  if (registrationStorage() === 'postgres') {
+    const result = await getDb().query<{ record: RegistrationRecord }>(
+      `SELECT record FROM registration_forms WHERE ($1 <> '' AND record->>'zohoLeadId' = $1) OR ($2 <> '' AND record->>'refCode' = $2) ORDER BY created_at DESC LIMIT 1`,
+      [leadId, refCode],
+    );
+    return result.rows[0]?.record ?? null;
+  }
+  assertLocalAllowed();
+  await fs.mkdir(directory, { recursive: true });
+  const names = (await fs.readdir(directory)).filter(n => n.endsWith('.json'));
+  for (const name of names) {
+    const data = JSON.parse(await fs.readFile(path.join(directory, name), 'utf8')) as LocalRecord;
+    if ((leadId && data.record.zohoLeadId === leadId) || (refCode && data.record.refCode === refCode)) {
+      return data.record;
+    }
+  }
+  return null;
+}
+export async function listAllRegistrationsForSync(): Promise<RegistrationRecord[]> {
+  if (registrationStorage() === 'postgres') {
+    const result = await getDb().query<{ record: RegistrationRecord }>(
+      `SELECT record FROM registration_forms ORDER BY created_at DESC LIMIT 500`,
+    );
+    return result.rows.map(r => r.record);
+  }
+  assertLocalAllowed();
+  await fs.mkdir(directory, { recursive: true });
+  const names = (await fs.readdir(directory)).filter(n => n.endsWith('.json'));
+  const records = await Promise.all(
+    names.map(async n => (JSON.parse(await fs.readFile(path.join(directory, n), 'utf8')) as LocalRecord).record),
+  );
+  return records.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+export async function deleteRegistration(id: string): Promise<'deleted' | 'not_found' | 'not_archived'> {
+  if (registrationStorage() === 'postgres') {
+    const client = await getDb().connect();
+    try {
+      await client.query('BEGIN');
+      const existing = await client.query<{ status: string | null }>(
+        `SELECT record->>'status' AS status FROM registration_forms WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
+      if (existing.rowCount === 0) {
+        await client.query('ROLLBACK');
+        return 'not_found';
+      }
+      if (existing.rows[0]?.status !== 'archived') {
+        await client.query('ROLLBACK');
+        return 'not_archived';
+      }
+      await client.query('DELETE FROM registration_form_documents WHERE registration_id = $1', [id]);
+      await client.query('DELETE FROM registration_forms WHERE id = $1', [id]);
+      await client.query('COMMIT');
+      return 'deleted';
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+  assertLocalAllowed();
+  const job = localUpdate.then(async (): Promise<'deleted' | 'not_found' | 'not_archived'> => {
+    const target = path.join(directory, `${id}.json`);
+    let data: LocalRecord;
+    try { data = JSON.parse(await fs.readFile(target, 'utf8')) as LocalRecord; }
+    catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return 'not_found'; throw error; }
+    if (data.record.status !== 'archived') return 'not_archived';
+    await fs.unlink(target);
+    return 'deleted';
   });
   localUpdate = job.catch(() => {});
   return job;

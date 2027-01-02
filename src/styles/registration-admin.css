@@ -68,6 +68,12 @@
 .form-admin-quick-btn.is-contacted:hover:not(:disabled) { background: #dfecf6; border-color: #3c607e; }
 .form-admin-quick-btn.is-confirmed { border-color: #bdd1ad; background: #eef4e9; color: #3d5c2f; }
 .form-admin-quick-btn.is-confirmed:hover:not(:disabled) { background: #e0ecd7; border-color: #4d6542; }
+.form-admin-quick-btn.is-archive { display: inline-flex; align-items: center; gap: 4px; border-color: #dcd2c1; background: #f8f5ef; color: #655847; }
+.form-admin-quick-btn.is-archive:hover:not(:disabled) { background: #efe9de; border-color: #b5a387; color: #392f25; }
+.form-admin-quick-btn.is-restore { display: inline-flex; align-items: center; gap: 4px; border-color: #bdd1ad; background: #eef4e9; color: #3d5c2f; }
+.form-admin-quick-btn.is-restore:hover:not(:disabled) { background: #e0ecd7; border-color: #4d6542; }
+.form-admin-quick-btn.is-delete { display: inline-flex; align-items: center; gap: 4px; border-color: #e4bfb8; background: #fcf1ef; color: #a33223; }
+.form-admin-quick-btn.is-delete:hover:not(:disabled) { background: #f8e2de; border-color: #b5382a; color: #882518; }
 .form-admin-quick-btn:disabled { opacity: .5; cursor: default; }
 .form-admin-quick-select { min-height: 28px !important; padding: 2px 6px !important; font-size: 11px !important; border-color: #d6c8ad !important; color: #4c4236 !important; }
 .form-admin-row-chevron { display: grid; place-items: center; color: var(--form-admin-accent); transition: transform .15s; }
@@ -86,6 +92,7 @@
 .form-admin-status.is-contacted { color: #3c607e; background: #eef3f7; border-color: #d8e4ed; }
 .form-admin-status.is-confirmed { color: #4d6542; background: #edf2e8; border-color: #d9e4cf; }
 .form-admin-status.is-closed { color: #746c61; background: #f1efeb; border-color: #e3dfd7; }
+.form-admin-status.is-archived { color: #6b5e50; background: #ebe7df; border-color: #d6cfc3; }
 .form-admin-card-overview { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,.4fr) minmax(0,.5fr); align-items: start; gap: var(--space-6); padding: 0 var(--space-6) var(--space-4); font-size: var(--type-supporting); }
 .form-admin-programme, .form-admin-contact, .form-admin-attendees, .form-admin-amount { display: grid; gap: var(--space-1); min-width: 0; }
 .form-admin-label { color: var(--form-admin-muted); font-size: var(--type-caption); }
