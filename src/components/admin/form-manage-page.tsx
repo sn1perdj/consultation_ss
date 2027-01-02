@@ -72,7 +72,7 @@ export default function FormManagePage({ recordId }: { recordId: string }) {
   const [loading, setLoading] = useState(true);
   const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState('');
-  const [status, setStatus] = useState<RegistrationStatus>('new');
+  const [status, setStatus] = useState<RegistrationStatus>('pending');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');

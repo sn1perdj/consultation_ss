@@ -15,22 +15,22 @@ export interface ZohoLeadSummary {
 }
 
 const APP_TO_ZOHO_STATUS: Record<RegistrationStatus, string> = {
-  new: 'Not Contacted',
-  contacted: 'Contacted',
+  pending: 'Not Contacted',
   confirmed: 'Pre-Qualified',
-  closed: 'Not Qualified',
+  attended: 'Qualified',
+  cancelled: 'Not Qualified',
   archived: 'Junk Lead',
 };
 
 const ZOHO_TO_APP_STATUS: Record<string, RegistrationStatus> = {
-  'not contacted': 'new',
-  'attempted to contact': 'contacted',
-  'contact in future': 'contacted',
-  contacted: 'contacted',
+  'not contacted': 'pending',
+  'attempted to contact': 'pending',
+  'contact in future': 'pending',
+  contacted: 'pending',
   'pre-qualified': 'confirmed',
-  qualified: 'confirmed',
-  'not qualified': 'closed',
-  'lost lead': 'closed',
+  qualified: 'attended',
+  'not qualified': 'cancelled',
+  'lost lead': 'cancelled',
   'junk lead': 'archived',
 };
 

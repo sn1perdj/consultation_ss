@@ -3,12 +3,13 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronRight, ClipboardList, Download, ExternalLink, LoaderCircle, Mail, Phone, RefreshCw, Search, SlidersHorizontal, Trash2, Users } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, ClipboardList, Copy, Download, ExternalLink, LoaderCircle, Mail, Phone, RefreshCw, Search, SlidersHorizontal, Trash2, Users } from 'lucide-react';
 import {
   moneyInr,
   personFullName,
   REGISTRATION_CATEGORIES,
   REGISTRATION_PRODUCTS,
+  REGISTRATION_STATUS_LABELS,
   REGISTRATION_STATUSES,
   type RegistrationRecord,
   type RegistrationStatus,
@@ -103,8 +104,19 @@ function formatProgrammeSummary(products: RegistrationRecord['product'][]): { la
 function SubmissionRow({ record, onSave, onDelete }: { record: RegistrationRecord; onSave: (value: RegistrationRecord) => void; onDelete: (value: RegistrationRecord) => void }) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [message, setMessage] = useState('');
-  const detailHref = `/admin/forms/${record.id}`;
+  const detailHref = `/admin/registrations/${record.id}`;
+  async function copyRefCode(event: React.MouseEvent<HTMLButtonElement>) {
+    event.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(record.refCode);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Ignore clipboard errors in restricted contexts
+    }
+  }
   async function persist(nextStatus: RegistrationStatus) {
     setSaving(true); setMessage('');
     try {
@@ -128,10 +140,17 @@ function SubmissionRow({ record, onSave, onDelete }: { record: RegistrationRecor
     finally { setSaving(false); }
   }
   const { input, product, totals } = record;
-  const isNew = record.status === 'new';
+  const products = record.products || [product];
+  const isPending = record.status === 'pending';
   const isArchived = record.status === 'archived';
-  return <article className={`form-admin-row-wrap${isNew ? ' is-new' : ''}`} aria-labelledby={`form-name-${record.id}`}>
-    {isNew && <span className="form-admin-new-badge" aria-label="New submission">New</span>}
+  const isInPerson = products.some(p => p.mode === 'In-person');
+  const hasIdDocs = record.documents.length > 0;
+  const paymentBadge = totals.total === 0 || record.paymentStatus === 'not_required'
+    ? { label: 'Free', cls: 'is-free' }
+    : input.paymentChoice === 'token' && totals.balance > 0
+      ? { label: 'Token · Pending', cls: 'is-payment-pending' }
+      : { label: 'Payment pending', cls: 'is-payment-pending' };
+  return <article className={`form-admin-row-wrap${isPending ? ' is-pending' : ''}`} aria-labelledby={`form-name-${record.id}`}>
     <div
       className="form-admin-row"
       role="link"
@@ -143,20 +162,44 @@ function SubmissionRow({ record, onSave, onDelete }: { record: RegistrationRecor
         <div className="form-admin-applicant">
           <div>
             <h3 id={`form-name-${record.id}`}>{personFullName(input.person)}</h3>
-            <span className="form-admin-reference">{record.refCode}</span>
+            <span className="form-admin-ref-wrap">
+              <span className="form-admin-reference">{record.refCode}</span>
+              <button
+                type="button"
+                className={`form-admin-copy-btn${copied ? ' is-copied' : ''}`}
+                aria-label={copied ? `Copied ${record.refCode}` : `Copy registration number ${record.refCode}`}
+                title={copied ? 'Copied!' : 'Copy registration number'}
+                onClick={e => void copyRefCode(e)}
+              >
+                {copied ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+              </button>
+            </span>
           </div>
         </div>
       </div>
-      <div className="form-admin-row-programme" title={formatProgrammeSummary(record.products || [product]).full}>
-        <strong>{formatProgrammeSummary(record.products || [product]).label}</strong>
+      <div className="form-admin-row-programme" title={formatProgrammeSummary(products).full}>
+        <strong>{formatProgrammeSummary(products).label}</strong>
         <span>{product.mode} · <Users size={12} aria-hidden="true" /> {totals.people}</span>
+      </div>
+      <div className="form-admin-row-checks">
+        <span className={`form-admin-ops-badge ${paymentBadge.cls}`}>{paymentBadge.label}</span>
+        {isInPerson && (
+          <span className={`form-admin-ops-badge ${hasIdDocs ? 'is-id-ok' : 'is-id-missing'}`}>
+            {hasIdDocs ? 'ID uploaded' : 'ID missing'}
+          </span>
+        )}
+        {record.zohoLeadId && (
+          <span className="form-admin-ops-badge is-zoho" title={`Zoho Lead ID: ${record.zohoLeadId}`}>
+            Zoho
+          </span>
+        )}
       </div>
       <div className="form-admin-row-contact" onClick={e => e.stopPropagation()}>
         <a href={`mailto:${input.person.email}`}><Mail size={13} aria-hidden="true" />{input.person.email}</a>
         <a href={`tel:${input.person.phone}`}><Phone size={13} aria-hidden="true" />{input.person.phone}</a>
       </div>
       <div className="form-admin-row-fee">
-        <strong>{moneyInr(totals.total)}</strong>
+        <strong>{totals.total === 0 ? 'Free' : moneyInr(totals.total)}</strong>
         <time dateTime={record.createdAt}>{new Date(record.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</time>
       </div>
       <div className="form-admin-row-actions" onClick={e => e.stopPropagation()}>
@@ -167,7 +210,7 @@ function SubmissionRow({ record, onSave, onDelete }: { record: RegistrationRecor
           disabled={saving}
           onChange={e => void persist(e.target.value as RegistrationStatus)}
         >
-          {REGISTRATION_STATUSES.map(s => <option value={s} key={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
+          {REGISTRATION_STATUSES.map(s => <option value={s} key={s}>{REGISTRATION_STATUS_LABELS[s]}</option>)}
         </select>
         {isArchived && (
           <button type="button" className="form-admin-quick-btn is-delete" disabled={saving} onClick={() => void removePermanently()} title="Permanently delete submission"><Trash2 size={12} aria-hidden="true" />Delete</button>
@@ -361,7 +404,7 @@ export default function FormAdminPanel({
   const [records, setRecords] = useState<RegistrationRecord[]>([]);
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('new');
+  const [status, setStatus] = useState('pending');
   const [programme, setProgramme] = useState('');
   const [level, setLevel] = useState('');
   const [dateStart, setDateStart] = useState('');
@@ -533,7 +576,7 @@ export default function FormAdminPanel({
   return <div className="registration-admin">
     <section className="form-admin-panel" aria-labelledby="form-submissions-title">
       <header className="form-admin-panel-head"><div className="form-admin-panel-title"><span className="form-admin-title-icon"><ClipboardList size={18} aria-hidden="true" /></span><div><h2 id="form-submissions-title">Registrations</h2><p>Applications, attendee details and follow-ups.</p></div></div><div className="form-admin-panel-actions"><Link href="/registration" target="_blank" className="admin-btn"><ExternalLink size={15} aria-hidden="true" />Programme Registration</Link><button className="admin-btn is-primary" type="button" disabled={loading || exporting || total === 0} onClick={() => void downloadAll()}><Download size={15} aria-hidden="true" />{exporting ? 'Exporting…' : 'Export results'}</button></div></header>
-      <div className="form-admin-status-tabs" role="group" aria-label="Filter submissions by status">{(['all', ...REGISTRATION_STATUSES] as const).map(s => <button key={s} type="button" aria-pressed={status === s} className={status === s ? 'is-active' : ''} onClick={() => { setStatus(s); setPage(1); }}>{s === 'all' ? 'All submissions' : s.charAt(0).toUpperCase() + s.slice(1)}</button>)}</div>
+      <div className="form-admin-status-tabs" role="group" aria-label="Filter registrations by status">{(['all', ...REGISTRATION_STATUSES] as const).map(s => <button key={s} type="button" aria-pressed={status === s} className={status === s ? 'is-active' : ''} onClick={() => { setStatus(s); setPage(1); }}>{s === 'all' ? 'All registrations' : REGISTRATION_STATUS_LABELS[s]}</button>)}</div>
       <div className="form-admin-toolbar"><form className="form-admin-search" onSubmit={e => { e.preventDefault(); setSearch(query.trim()); setPage(1); }}><label className="form-admin-search-input"><Search size={16} aria-hidden="true" /><span className="form-admin-sr-only">Search form submissions</span><input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search name, email, phone or reference" maxLength={200} /></label><button className="admin-btn" type="submit">Search</button></form><button className="admin-btn" type="button" onClick={() => void syncFromZoho()} disabled={loading || syncingZoho}><RefreshCw size={15} aria-hidden="true" />{syncingZoho ? 'Syncing…' : 'Sync Zoho'}</button><button className={`admin-btn form-admin-filter-toggle${filterOpen ? ' is-open' : ''}${activeFilterCount > 0 ? ' has-filters' : ''}`} type="button" aria-expanded={filterOpen} aria-controls="form-admin-filter-panel" onClick={openOrToggleFilters}><SlidersHorizontal size={15} aria-hidden="true" />Filter{activeFilterCount > 0 && <span className="form-admin-filter-count">{activeFilterCount}</span>}</button></div>
       {filterOpen && (
         <div id="form-admin-filter-panel" className="form-admin-filter-panel" role="region" aria-label="Filter registrations">
@@ -629,7 +672,7 @@ export default function FormAdminPanel({
       {error && <div className="form-admin-error" role="alert">{error}<button type="button" onClick={() => setVersion(v => v + 1)}>Try again</button></div>}
       {loading && <div className="form-admin-loading"><LoaderCircle size={20} aria-hidden="true" /><span>Loading applications</span></div>}
       {!loading && !error && records.length === 0 && <div className="form-admin-empty"><span className="form-admin-empty-icon"><ClipboardList size={24} aria-hidden="true" /></span><h3>{status === 'archived' && !search && activeFilterCount === 0 ? 'No archived submissions' : hasActiveFilters ? 'No matching submissions' : 'No registrations yet'}</h3><p>{status === 'archived' && !search && activeFilterCount === 0 ? 'Archive submissions from any tab first, then restore or permanently delete them here.' : hasActiveFilters ? 'Try another search or clear the filters.' : 'Applications submitted through Programme Registration will appear here.'}</p>{!search && status === 'all' && activeFilterCount === 0 && <Link className="admin-btn" href="/registration" target="_blank"><ExternalLink size={14} aria-hidden="true" />Open Programme Registration</Link>}</div>}
-      {!loading && !error && records.length > 0 && <div className="form-admin-list">{records.map(record => <SubmissionRow key={`${record.id}-${record.updatedAt}`} record={record} onSave={updated => { setRecords(old => old.map(r => r.id === updated.id ? updated : r)); setNotice(updated.status === 'archived' ? `Archived ${updated.refCode}. Open the Archived tab to restore or permanently delete it.` : `Status updated to ${updated.status} for ${updated.refCode}.`); setVersion(v => v + 1); }} onDelete={deleted => { setRecords(old => old.filter(r => r.id !== deleted.id)); setNotice(`Permanently deleted ${deleted.refCode}.`); setVersion(v => v + 1); }} />)}</div>}
+      {!loading && !error && records.length > 0 && <div className="form-admin-list">{records.map(record => <SubmissionRow key={`${record.id}-${record.updatedAt}`} record={record} onSave={updated => { setRecords(old => old.map(r => r.id === updated.id ? updated : r)); setVersion(v => v + 1); }} onDelete={deleted => { setRecords(old => old.filter(r => r.id !== deleted.id)); setVersion(v => v + 1); }} />)}</div>}
       {!loading && total > 25 && <nav className="form-admin-pagination" aria-label="Submission pages"><button className="admin-btn" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Previous</button><span>Page {page} of {Math.ceil(total / 25)}</span><button className="admin-btn" disabled={page * 25 >= total} onClick={() => setPage(p => p + 1)}>Next</button></nav>}
     </section>
   </div>;

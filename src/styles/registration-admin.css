@@ -318,13 +318,39 @@
 .form-admin-list:empty { display: none; }
 .form-admin-row-wrap { position: relative; min-width: 0; border: 1px solid var(--form-admin-border); border-radius: var(--radius-input); background: #fffefa; transition: border-color .15s, box-shadow .15s; }
 .form-admin-row-wrap:hover { border-color: #d6c8ad; }
-.form-admin-row-wrap.is-new { margin-top: 8px; border-left: 4px solid #b58835; background: #fffdf8; }
+.form-admin-row-wrap.is-pending,
+.form-admin-row-wrap.is-new { border-left: 3.5px solid #c0913d; background: #fffdf8; }
 .form-admin-row-wrap.is-expanded { border-color: #b58835; box-shadow: 0 4px 14px rgba(102, 72, 24, 0.08); }
-.form-admin-row { display: grid; grid-template-columns: minmax(170px, 1fr) minmax(210px, 1.45fr) minmax(195px, 1.1fr) minmax(96px, .55fr) auto 20px; align-items: center; gap: 20px; padding: 14px 20px; border-radius: inherit; cursor: pointer; }
+.form-admin-row { display: grid; grid-template-columns: minmax(150px, .95fr) minmax(185px, 1.3fr) minmax(112px, auto) minmax(185px, 1.05fr) minmax(88px, .5fr) auto 20px; align-items: center; gap: 16px; padding: 14px 20px; border-radius: inherit; cursor: pointer; }
 .form-admin-row:hover { background: #fcf9f2; }
 .form-admin-row-left { display: flex; align-items: center; min-width: 0; }
 .form-admin-row-left .form-admin-applicant h3 { margin: 0 0 3px; font-size: 15px; line-height: 1.3; }
 .form-admin-row-left .form-admin-reference { font-size: 12px; letter-spacing: 0.01em; }
+.form-admin-ref-wrap { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.form-admin-copy-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #9c8a72;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.form-admin-copy-btn:hover {
+  border-color: rgba(181, 136, 53, 0.35);
+  background: #fbf3e2;
+  color: #7e5415;
+}
+.form-admin-copy-btn.is-copied {
+  border-color: #b7d7c6;
+  background: #ebf5f0;
+  color: #246149;
+}
 .form-admin-new-badge { position: absolute; top: -9px; left: 14px; z-index: 2; display: inline-flex; align-items: center; flex-shrink: 0; padding: 2px 8px; border-radius: 999px; background: #b5382a; color: #fff; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.2; box-shadow: 0 1px 4px rgba(181, 56, 42, 0.35); pointer-events: none; animation: form-new-blink 1.25s ease-in-out infinite; }
 @keyframes form-new-blink {
   0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(181, 56, 42, 0.45); }
@@ -389,11 +415,66 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23365a28' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
   color: #365a28 !important;
 }
+.form-admin-row-checks {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+}
+.form-admin-ops-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.form-admin-ops-badge.is-free {
+  background: #edf4ec;
+  color: #3a6234;
+  border: 1px solid #c7dcc4;
+}
+.form-admin-ops-badge.is-payment-pending {
+  background: #fbf3e2;
+  color: #845916;
+  border: 1px solid #e5cfa0;
+}
+.form-admin-ops-badge.is-id-ok {
+  background: #ebf5f0;
+  color: #246149;
+  border: 1px solid #badbc9;
+}
+.form-admin-ops-badge.is-id-missing {
+  background: #fcf1ef;
+  color: #a13a2c;
+  border: 1px solid #e8c3bc;
+}
+.form-admin-ops-badge.is-zoho {
+  background: #eef4fa;
+  color: #2b5a80;
+  border: 1px solid #c1d6e8;
+}
+.form-admin-quick-select.is-pending {
+  border-color: #e0cb9e !important;
+  background-color: #fbf3e2 !important;
+  color: #7e5415 !important;
+}
+.form-admin-quick-select.is-attended {
+  border-color: #9fd0c2 !important;
+  background-color: #e9f6f2 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%231e5f4d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  color: #1e5f4d !important;
+}
+.form-admin-quick-select.is-cancelled,
 .form-admin-quick-select.is-closed {
-  border-color: #d6cfc3 !important;
-  background-color: #f2f0ec !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235c5348' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
-  color: #5c5348 !important;
+  border-color: #e2c7c2 !important;
+  background-color: #faf1ef !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a3428' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  color: #8a3428 !important;
 }
 .form-admin-quick-select.is-archived {
   border-color: #cfc6b8 !important;
@@ -477,7 +558,8 @@
 }
 @media (max-width: 767px) {
   .form-admin-row { grid-template-columns: minmax(0, 1fr) 24px; gap: var(--space-2); padding: var(--space-3, 12px); }
-  .form-admin-row-left, .form-admin-row-programme, .form-admin-row-contact, .form-admin-row-fee, .form-admin-row-actions { grid-column: 1; grid-row: auto; }
+  .form-admin-row-left, .form-admin-row-programme, .form-admin-row-checks, .form-admin-row-contact, .form-admin-row-fee, .form-admin-row-actions { grid-column: 1; grid-row: auto; }
+  .form-admin-row-checks { flex-direction: row; flex-wrap: wrap; }
   .form-admin-row-fee { text-align: left; display: flex; align-items: center; justify-content: space-between; }
   .form-admin-row-actions { align-items: flex-start; flex-wrap: wrap; }
   .form-admin-quick-btns { flex-wrap: wrap; }

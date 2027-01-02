@@ -94,7 +94,7 @@ export async function POST(request: Request) {
     }
   } catch { /* A missing referrer does not prevent registration. */ }
   const totals = registrationTotals(input);
-  const record: RegistrationRecord = { id, refCode: `SS-F-${id.replaceAll('-', '').slice(0, 12).toUpperCase()}`, createdAt: now, updatedAt: now, status: 'new', adminNotes: '', input, product: { ...product }, products, totals, documents, source, submissionAccessHash, paymentStatus: totals.total === 0 ? 'not_required' : 'pending' };
+  const record: RegistrationRecord = { id, refCode: `SS-F-${id.replaceAll('-', '').slice(0, 12).toUpperCase()}`, createdAt: now, updatedAt: now, status: 'pending', adminNotes: '', input, product: { ...product }, products, totals, documents, source, submissionAccessHash, paymentStatus: totals.total === 0 ? 'not_required' : 'pending' };
   try {
     const existing = await getRegistration(id);
     if (existing && existing.submissionAccessHash !== submissionAccessHash) return NextResponse.json({ error: 'This submission key is already in use. Reload the form.' }, { status: 409 });

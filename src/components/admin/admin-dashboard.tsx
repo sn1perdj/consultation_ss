@@ -232,7 +232,7 @@ export default function AdminDashboard() {
       fetch('/api/enquiries', { cache: 'no-store' }),
       fetch('/api/events?includeAll=1', { cache: 'no-store' }),
       fetch('/api/bookings', { cache: 'no-store' }),
-      fetch('/api/forms?status=new&page=1', { cache: 'no-store' }),
+      fetch('/api/forms?status=pending&page=1', { cache: 'no-store' }),
     ]);
     if (csRes.status === 401 || enqRes.status === 401 || evRes.status === 401 || bkRes.status === 401) {
       return { unauthorized: true as const };
@@ -1175,7 +1175,7 @@ export default function AdminDashboard() {
           >
             <ClipboardList size={18} aria-hidden="true" />
             <span>Registrations</span>
-            <span className={`admin-nav-badge${formNewCount > 0 ? ' is-new-blink' : ''}`} aria-label={`${formNewCount} new registrations`}>{formNewCount}</span>
+            <span className={`admin-nav-badge${formNewCount > 0 ? ' is-new-blink' : ''}`} aria-label={`${formNewCount} pending registrations`}>{formNewCount}</span>
           </button>
           <button
             type="button"

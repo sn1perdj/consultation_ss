@@ -4,7 +4,7 @@ import FormManagePage from '@/components/admin/form-manage-page';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Manage Form Submission — Shiva Science Admin',
+  title: 'Manage Registration — Shiva Science Admin',
   description: 'Review registrant details, programme selections, photo IDs, status, and internal notes.',
 };
 

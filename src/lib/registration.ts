@@ -551,8 +551,24 @@ export const SEAT_OPTIONS = ['Meditation chair with back support [Front Section]
 export const RELATIONSHIPS = ['Spouse', 'Son', 'Daughter', 'Parent', 'Sibling', 'Friend', 'Other'];
 export const GENDERS = ['Male', 'Female', 'Other'];
 export const MARITAL_STATUSES = ['Married', 'Single', 'Separated', 'Divorced', 'Widowed'];
-export const REGISTRATION_STATUSES = ['new', 'contacted', 'confirmed', 'closed', 'archived'] as const;
+export const REGISTRATION_STATUSES = ['pending', 'confirmed', 'attended', 'cancelled', 'archived'] as const;
 export type RegistrationStatus = typeof REGISTRATION_STATUSES[number];
+export const REGISTRATION_STATUS_LABELS: Record<RegistrationStatus, string> = {
+  pending: 'Pending',
+  confirmed: 'Confirmed',
+  attended: 'Attended',
+  cancelled: 'Cancelled',
+  archived: 'Archived',
+};
+export function normalizeRegistrationStatus(raw: string | undefined | null): RegistrationStatus {
+  const value = (raw || '').trim().toLowerCase();
+  if (value === 'new' || value === 'contacted' || value === 'pending') return 'pending';
+  if (value === 'confirmed') return 'confirmed';
+  if (value === 'attended') return 'attended';
+  if (value === 'closed' || value === 'cancelled') return 'cancelled';
+  if (value === 'archived') return 'archived';
+  return 'pending';
+}
 export type PaymentChoice = 'full' | 'token' | 'none';
 export interface RegistrationAddress { country: string; state: string; city: string; postalCode: string; address1: string; address2: string; }
 export interface RegistrationPhone { phone: string; phoneCountry: string; phoneCode: string; phoneNumber: string; }

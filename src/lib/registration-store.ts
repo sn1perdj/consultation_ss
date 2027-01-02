@@ -2,7 +2,12 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { getDb } from '@/lib/db';
-import type { RegistrationRecord, RegistrationStatus } from '@/lib/registration';
+import { normalizeRegistrationStatus, type RegistrationRecord, type RegistrationStatus } from '@/lib/registration';
+
+function normalizeRecord(record: RegistrationRecord): RegistrationRecord {
+  const status = normalizeRegistrationStatus(record.status);
+  return status === record.status ? record : { ...record, status };
+}
 
 const directory = path.join(process.cwd(), 'data', 'registration-forms');
 export const validRegistrationId = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
@@ -15,10 +20,10 @@ export async function getRegistration(id: string): Promise<RegistrationRecord | 
   if (!validRegistrationId(id)) return null;
   if (registrationStorage() === 'postgres') {
     const result = await getDb().query<{ record: RegistrationRecord }>('SELECT record FROM registration_forms WHERE id = $1', [id]);
-    return result.rows[0]?.record ?? null;
+    return result.rows[0]?.record ? normalizeRecord(result.rows[0].record) : null;
   }
   assertLocalAllowed();
-  try { return (JSON.parse(await fs.readFile(path.join(directory, `${id}.json`), 'utf8')) as LocalRecord).record; }
+  try { return normalizeRecord((JSON.parse(await fs.readFile(path.join(directory, `${id}.json`), 'utf8')) as LocalRecord).record); }
   catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null; throw error; }
 }
 export async function saveRegistration(record: RegistrationRecord, files: Map<string, Buffer>): Promise<void> {
@@ -109,11 +114,17 @@ export async function listRegistrations(
           OR ($7 = '' AND COALESCE(p->>'startDate', '') <> '' AND p->>'startDate' <= $6 AND COALESCE(NULLIF(p->>'endDate', ''), p->>'startDate') >= $6)
         )
     )`;
-    const filter = `($1 = '' OR concat_ws(' ', record->>'refCode', record->'input'->'person'->>'firstName', record->'input'->'person'->>'middleName', record->'input'->'person'->>'lastName', record->'input'->'person'->>'email', record->'input'->'person'->>'phone', record->'product'->>'name', record->>'products') ILIKE $2 ESCAPE '\\') AND (($3 = 'all' AND record->>'status' <> 'archived') OR ($3 <> 'all' AND record->>'status' = $3)) AND (${productFilter})`;
+    const statusFilter = `(
+      ($3 = 'all' AND record->>'status' <> 'archived')
+      OR ($3 = 'pending' AND record->>'status' IN ('pending', 'new', 'contacted'))
+      OR ($3 = 'cancelled' AND record->>'status' IN ('cancelled', 'closed'))
+      OR ($3 NOT IN ('all', 'pending', 'cancelled') AND record->>'status' = $3)
+    )`;
+    const filter = `($1 = '' OR concat_ws(' ', record->>'refCode', record->'input'->'person'->>'firstName', record->'input'->'person'->>'middleName', record->'input'->'person'->>'lastName', record->'input'->'person'->>'email', record->'input'->'person'->>'phone', record->'product'->>'name', record->>'products') ILIKE $2 ESCAPE '\\') AND ${statusFilter} AND (${productFilter})`;
     const args = [query, `%${query.replace(/[\\%_]/g, '\\$&')}%`, status, programme, level, dateStart, dateEnd];
     const [count, newCount, result, dateRows] = await Promise.all([
       getDb().query<{ count: string }>(`SELECT COUNT(*) FROM registration_forms WHERE ${filter}`, args),
-      getDb().query<{ count: string }>(`SELECT COUNT(*) FROM registration_forms WHERE record->>'status' = 'new'`),
+      getDb().query<{ count: string }>(`SELECT COUNT(*) FROM registration_forms WHERE record->>'status' IN ('pending', 'new', 'contacted')`),
       getDb().query<{ record: RegistrationRecord }>(`SELECT record FROM registration_forms WHERE ${filter} ORDER BY created_at DESC, id DESC LIMIT 25 OFFSET $8`, [...args, offset]),
       getDb().query<AvailableSessionDate>(`
         SELECT DISTINCT
@@ -134,7 +145,7 @@ export async function listRegistrations(
       `),
     ]);
     return {
-      submissions: result.rows.map(r => r.record),
+      submissions: result.rows.map(r => normalizeRecord(r.record)),
       total: Number(count.rows[0].count),
       newCount: Number(newCount.rows[0].count),
       availableDates: dateRows.rows,
@@ -145,8 +156,8 @@ export async function listRegistrations(
   assertLocalAllowed();
   await fs.mkdir(directory, { recursive: true });
   const names = (await fs.readdir(directory)).filter(n => n.endsWith('.json'));
-  const records = await Promise.all(names.map(async n => (JSON.parse(await fs.readFile(path.join(directory, n), 'utf8')) as LocalRecord).record));
-  const newCount = records.filter(r => r.status === 'new').length;
+  const records = await Promise.all(names.map(async n => normalizeRecord((JSON.parse(await fs.readFile(path.join(directory, n), 'utf8')) as LocalRecord).record)));
+  const newCount = records.filter(r => r.status === 'pending').length;
   const dateMap = new Map<string, AvailableSessionDate>();
   for (const r of records) {
     for (const p of (r.products && r.products.length ? r.products : [r.product])) {
