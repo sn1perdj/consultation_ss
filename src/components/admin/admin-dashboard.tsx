@@ -53,12 +53,13 @@ import {
   type EventStatus,
 } from '@/lib/events-types';
 import ConsultationAdminPanel from '@/components/admin/consultation-admin-panel';
+import FormAdminPanel from '@/components/admin/form-admin-panel';
 import '@/styles/admin.css';
 
-type AdminSection = 'consultations' | 'enquiries' | 'events' | 'bookings';
+type AdminSection = 'consultations' | 'enquiries' | 'events' | 'bookings' | 'form';
 
 const ADMIN_SECTION_STORAGE_KEY = 'shiva_admin_section';
-const VALID_ADMIN_SECTIONS: AdminSection[] = ['consultations', 'enquiries', 'events', 'bookings'];
+const VALID_ADMIN_SECTIONS: AdminSection[] = ['consultations', 'enquiries', 'events', 'bookings', 'form'];
 const EVENT_BOOKINGS_DISABLED = true;
 
 function readSavedSection(): AdminSection {
@@ -131,7 +132,6 @@ export default function AdminDashboard() {
   const [authChecked, setAuthChecked] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
   const [adminUsername, setAdminUsername] = useState('');
-  const [usingDefaultCredentials, setUsingDefaultCredentials] = useState(false);
   const [loginUsername, setLoginUsername] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [loginError, setLoginError] = useState('');
@@ -139,6 +139,8 @@ export default function AdminDashboard() {
 
   const [activeSection, setActiveSection] = useState<AdminSection>('consultations');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [formRefreshVersion, setFormRefreshVersion] = useState(0);
+  const [formNewCount, setFormNewCount] = useState(0);
   const [storage, setStorage] = useState<'postgres' | 'local'>('local');
   const [consultations, setConsultations] = useState<ConsultationRecord[]>([]);
   const [enquiries, setEnquiries] = useState<EnquiryRecord[]>([]);
@@ -220,16 +222,17 @@ export default function AdminDashboard() {
   }, []);
 
   const requestAdminData = useCallback(async () => {
-    const [csRes, enqRes, evRes, bkRes] = await Promise.all([
+    const [csRes, enqRes, evRes, bkRes, formRes] = await Promise.all([
       fetch('/api/consultations', { cache: 'no-store' }),
       fetch('/api/enquiries', { cache: 'no-store' }),
       fetch('/api/events?includeAll=1', { cache: 'no-store' }),
       fetch('/api/bookings', { cache: 'no-store' }),
+      fetch('/api/forms?status=new&page=1', { cache: 'no-store' }),
     ]);
     if (csRes.status === 401 || enqRes.status === 401 || evRes.status === 401 || bkRes.status === 401) {
       return { unauthorized: true as const };
     }
-    const [csData, enqData, evData, bkData] = await Promise.all([
+    const [csData, enqData, evData, bkData, formData] = await Promise.all([
       csRes.ok
         ? (csRes.json() as Promise<{ consultations: ConsultationRecord[]; storage: 'postgres' | 'local' }>)
         : Promise.resolve(null),
@@ -242,8 +245,11 @@ export default function AdminDashboard() {
       bkRes.ok
         ? (bkRes.json() as Promise<{ bookings: BookingRecord[]; storage: 'postgres' | 'local' }>)
         : Promise.resolve(null),
+      formRes.ok
+        ? (formRes.json() as Promise<{ total?: number; newCount?: number }>)
+        : Promise.resolve(null),
     ]);
-    return { unauthorized: false as const, csData, enqData, evData, bkData };
+    return { unauthorized: false as const, csData, enqData, evData, bkData, formData };
   }, []);
 
   const fetchAll = useCallback(async () => {
@@ -261,6 +267,9 @@ export default function AdminDashboard() {
       if (result.enqData) {
         setEnquiries(result.enqData.enquiries);
         setStorage(result.enqData.storage);
+      }
+      if (result.formData) {
+        setFormNewCount(typeof result.formData.newCount === 'number' ? result.formData.newCount : Number(result.formData.total || 0));
       }
       if (result.evData) {
         setEvents(result.evData.events);
@@ -293,7 +302,6 @@ export default function AdminDashboard() {
         }
         setAuthenticated(data.authenticated);
         setAdminUsername(data.username ?? '');
-        setUsingDefaultCredentials(data.usingDefaultCredentials);
       } finally {
         setAuthChecked(true);
       }
@@ -338,6 +346,9 @@ export default function AdminDashboard() {
         if (result.enqData) {
           setEnquiries(result.enqData.enquiries);
           setStorage(result.enqData.storage);
+        }
+        if (result.formData) {
+          setFormNewCount(typeof result.formData.newCount === 'number' ? result.formData.newCount : Number(result.formData.total || 0));
         }
         if (result.evData) {
           setEvents(result.evData.events);
@@ -393,7 +404,6 @@ export default function AdminDashboard() {
       }
       setLoginPassword('');
       setAdminUsername(data.username ?? loginUsername);
-      setUsingDefaultCredentials(Boolean(data.usingDefaultCredentials));
       setAuthenticated(true);
     } catch {
       setLoginError('Unable to reach server.');
@@ -965,6 +975,10 @@ export default function AdminDashboard() {
   };
 
   const sectionMeta: Record<AdminSection, { title: string; subtitle: string }> = {
+    form: {
+      title: 'Form',
+      subtitle: 'Review programme registrations, attendee details and follow-ups',
+    },
     consultations: {
       title: 'Consultations',
       subtitle: 'Manage online consultation fee, bookings, Google Meet scheduling, reports & follow-ups',
@@ -1099,14 +1113,6 @@ export default function AdminDashboard() {
             </button>
           </form>
 
-          {usingDefaultCredentials && (
-            <p className="admin-login-hint">
-              Default login: <code>admin</code> / <code>admin</code>. Change{' '}
-              <code>ADMIN_USERNAME</code> and <code>ADMIN_PASSWORD</code> in{' '}
-              <code>.env.local</code> anytime.
-            </p>
-          )}
-
           <Link href="/" className="admin-back-link">
             <ArrowLeft size={14} aria-hidden="true" />
             <span>Back to Website</span>
@@ -1156,6 +1162,16 @@ export default function AdminDashboard() {
 
         <p className="admin-sidebar-section-label">Menu</p>
         <nav className="admin-nav" aria-label="Dashboard sections">
+          <button
+            type="button"
+            className={`admin-nav-item${activeSection === 'form' ? ' is-active' : ''}`}
+            aria-current={activeSection === 'form' ? 'page' : undefined}
+            onClick={() => selectSection('form')}
+          >
+            <ClipboardList size={18} aria-hidden="true" />
+            <span>Form</span>
+            <span className={`admin-nav-badge${formNewCount > 0 ? ' is-new-blink' : ''}`} aria-label={`${formNewCount} new form submissions`}>{formNewCount}</span>
+          </button>
           <button
             type="button"
             className={`admin-nav-item${activeSection === 'consultations' ? ' is-active' : ''}`}
@@ -1215,7 +1231,7 @@ export default function AdminDashboard() {
               {storage === 'postgres' ? 'Postgres' : 'Local'}
             </span>
           </div>
-          <Link href={activeSection === 'consultations' ? '/consultation' : '/#events'} className="admin-btn">
+          <Link href={activeSection === 'form' ? '/form' : activeSection === 'consultations' ? '/consultation' : '/#events'} className="admin-btn">
             <ExternalLink size={14} aria-hidden="true" />
             <span>View Live Site</span>
           </Link>
@@ -1252,7 +1268,7 @@ export default function AdminDashboard() {
                 className="admin-btn admin-refresh-btn"
                 aria-label="Refresh data"
                 title="Refresh data"
-                onClick={() => void fetchAll()}
+                onClick={() => { if (activeSection === 'form') setFormRefreshVersion(v => v + 1); else void fetchAll(); }}
                 disabled={loadingData}
               >
                 <RefreshCw size={13} aria-hidden="true" className={loadingData ? 'is-spinning' : undefined} />
@@ -1275,144 +1291,83 @@ export default function AdminDashboard() {
         </header>
 
         <main className="admin-container">
+          {activeSection === 'form' && <FormAdminPanel refreshVersion={formRefreshVersion} onNewCountChange={setFormNewCount} />}
           {/* ENQUIRIES SECTION */}
           {activeSection === 'enquiries' && (
-            <>
-              <section className="admin-stats" aria-label="Enquiry summary">
-                <div className="admin-stat-card">
-                  <div className="admin-stat-icon"><Mail size={20} /></div>
-                  <div>
-                    <div className="admin-stat-label">Total Enquiries</div>
-                    <div className="admin-stat-value">{enquiryStats.total}</div>
-                  </div>
-                </div>
-                <div className="admin-stat-card">
-                  <div className="admin-stat-icon"><Clock size={20} /></div>
-                  <div>
-                    <div className="admin-stat-label">New</div>
-                    <div className="admin-stat-value">{enquiryStats.fresh}</div>
-                  </div>
-                </div>
-                <div className="admin-stat-card">
-                  <div className="admin-stat-icon"><RefreshCw size={20} /></div>
-                  <div>
-                    <div className="admin-stat-label">Contacted</div>
-                    <div className="admin-stat-value">{enquiryStats.contacted}</div>
-                  </div>
-                </div>
-                <div className="admin-stat-card">
-                  <div className="admin-stat-icon"><CheckCircle2 size={20} /></div>
-                  <div>
-                    <div className="admin-stat-label">Resolved</div>
-                    <div className="admin-stat-value">{enquiryStats.resolved}</div>
-                  </div>
-                </div>
+            <div className="enquiry-workspace">
+              <section className="enquiry-overview" aria-label="Enquiry summary">
+                {([
+                  { key: 'all', label: 'All enquiries', value: enquiryStats.total, detail: 'Your complete inbox', icon: Mail },
+                  { key: 'new', label: 'Awaiting reply', value: enquiryStats.fresh, detail: 'Ready for a first response', icon: Clock },
+                  { key: 'contacted', label: 'In conversation', value: enquiryStats.contacted, detail: 'Follow-ups in progress', icon: MessageSquareHeart },
+                  { key: 'resolved', label: 'Resolved', value: enquiryStats.resolved, detail: 'Conversations completed', icon: CheckCircle2 },
+                ] as const).map(({ key, label, value, detail, icon: Icon }) => (
+                  <button key={key} type="button" className={`enquiry-summary${enquiryStatusFilter === key ? ' is-active' : ''}`}
+                    aria-pressed={enquiryStatusFilter === key} onClick={() => setEnquiryStatusFilter(key)}>
+                    <span className="enquiry-summary-top"><span>{label}</span><Icon size={18} aria-hidden="true" /></span>
+                    <strong>{value.toLocaleString('en-IN')}</strong>
+                    <span className="enquiry-summary-detail">{detail}</span>
+                  </button>
+                ))}
               </section>
 
-              <section className="admin-panel" aria-label="Enquiries list">
-                <div className="admin-panel-toolbar">
-                  <div className="admin-search-box">
-                    <Search size={15} aria-hidden="true" />
-                    <input
-                      type="search"
-                      placeholder="Search by name, phone, email, topic or ref..."
-                      value={enquirySearch}
-                      onChange={e => setEnquirySearch(e.target.value)}
-                    />
-                  </div>
-                  <div className="admin-filter-group">
+              <section className="enquiry-inbox" aria-labelledby="enquiry-inbox-title">
+                <div className="enquiry-inbox-heading">
+                  <div><p className="enquiry-eyebrow">Website messages</p><h2 id="enquiry-inbox-title">Enquiry inbox</h2><p>Connect with seekers and keep every follow-up on track.</p></div>
+                  <span className="enquiry-result-count" role="status">{filteredEnquiries.length} of {enquiries.length} enquiries</span>
+                </div>
+                <div className="enquiry-controls">
+                  <label className="enquiry-search"><Search size={18} aria-hidden="true" /><span className="enquiry-sr-only">Search enquiries</span>
+                    <input type="search" placeholder="Search name, email, phone or message?" value={enquirySearch} onChange={e => setEnquirySearch(e.target.value)} />
+                  </label>
+                  <div className="enquiry-filters" role="group" aria-label="Filter enquiries by status">
                     {(['all', 'new', 'contacted', 'resolved'] as const).map(status => (
-                      <button
-                        key={status}
-                        type="button"
-                        className={`admin-pill-btn${enquiryStatusFilter === status ? ' is-active' : ''}`}
-                        onClick={() => setEnquiryStatusFilter(status)}
-                      >
-                        {status === 'all' ? 'All' : status.charAt(0).toUpperCase() + status.slice(1)}
+                      <button key={status} type="button" aria-pressed={enquiryStatusFilter === status}
+                        className={enquiryStatusFilter === status ? 'is-active' : ''} onClick={() => setEnquiryStatusFilter(status)}>
+                        {status === 'all' ? 'All messages' : status.charAt(0).toUpperCase() + status.slice(1)}
                       </button>
                     ))}
                   </div>
                 </div>
-
                 {filteredEnquiries.length === 0 ? (
-                  <div className="admin-empty">
-                    <Mail size={26} aria-hidden="true" />
-                    <p>No enquiries match your current filter.</p>
+                  <div className="enquiry-empty">
+                    <span className="enquiry-empty-icon"><Mail size={28} aria-hidden="true" /></span>
+                    <h3>{enquiries.length === 0 ? 'Your inbox is ready' : 'No matching enquiries'}</h3>
+                    <p>{enquiries.length === 0 ? 'New messages from your website will appear here.' : 'Try another search or clear your filters to see all messages.'}</p>
+                    {(enquirySearch || enquiryStatusFilter !== 'all') && <button className="admin-btn" type="button" onClick={() => { setEnquirySearch(''); setEnquiryStatusFilter('all'); }}>Clear filters</button>}
                   </div>
                 ) : (
-                  <div className="admin-table-wrap">
-                    <table className="admin-table">
-                      <thead>
-                        <tr>
-                          <th>Ref</th>
-                          <th>Seeker</th>
-                          <th>Topic</th>
-                          <th>Message</th>
-                          <th>Status</th>
-                          <th>Date</th>
-                          <th>Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filteredEnquiries.map(enq => (
-                          <tr key={enq.id}>
-                            <td>
-                              <span className="admin-ref">{enq.refCode}</span>
-                            </td>
-                            <td>
-                              <div className="admin-cell-primary">{enq.fullName}</div>
-                              <div className="admin-cell-sub">{enq.phone}</div>
-                              {enq.email && <div className="admin-cell-sub">{enq.email}</div>}
-                            </td>
-                            <td>
-                              <span className="admin-badge is-neutral">{enq.topic}</span>
-                            </td>
-                            <td style={{ maxWidth: 320, whiteSpace: 'normal', lineHeight: 1.4 }}>
-                              {enq.message}
-                            </td>
-                            <td>
-                              <select
-                                className="admin-status-select"
-                                value={enq.status}
-                                aria-label={`Status for enquiry ${enq.refCode}`}
-                                onChange={e =>
-                                  void handleEnquiryStatus(enq, e.target.value as EnquiryStatus)
-                                }
-                              >
-                                <option value="new">New</option>
-                                <option value="contacted">Contacted</option>
-                                <option value="resolved">Resolved</option>
+                  <div className="enquiry-list">
+                    {filteredEnquiries.map(enq => (
+                      <article className={`enquiry-card is-${enq.status}`} key={enq.id}>
+                        <div className="enquiry-card-header">
+                          <div className="enquiry-person"><span className="enquiry-avatar" aria-hidden="true">{enq.fullName.trim().slice(0, 1).toUpperCase()}</span>
+                            <div><h3>{enq.fullName}</h3><span className="enquiry-reference">{enq.refCode}</span></div>
+                          </div>
+                          <time dateTime={enq.createdAt}>{new Date(enq.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</time>
+                        </div>
+                        <div className="enquiry-message"><span className="enquiry-topic">{enq.topic}</span><p>{enq.message}</p></div>
+                        <div className="enquiry-card-footer">
+                          <div className="enquiry-contact">
+                            <a href={`tel:${enq.phone}`}><ExternalLink size={14} aria-hidden="true" />{enq.phone}</a>
+                            {enq.email && <a href={`mailto:${enq.email}`}><Mail size={14} aria-hidden="true" />{enq.email}</a>}
+                          </div>
+                          <div className="enquiry-actions">
+                            <label className="enquiry-status"><span className="enquiry-sr-only">Status for enquiry {enq.refCode}</span>
+                              <span className={`enquiry-status-dot is-${enq.status}`} aria-hidden="true" />
+                              <select value={enq.status} onChange={e => void handleEnquiryStatus(enq, e.target.value as EnquiryStatus)}>
+                                <option value="new">New</option><option value="contacted">Contacted</option><option value="resolved">Resolved</option>
                               </select>
-                            </td>
-                            <td>
-                              <div className="admin-cell-sub">
-                                {new Date(enq.createdAt).toLocaleDateString('en-IN', {
-                                  day: '2-digit',
-                                  month: 'short',
-                                  year: 'numeric',
-                                })}
-                              </div>
-                            </td>
-                            <td>
-                              <div className="admin-row-actions">
-                                <button
-                                  type="button"
-                                  className="admin-icon-btn is-danger"
-                                  aria-label={`Delete enquiry ${enq.refCode}`}
-                                  onClick={() => void handleDeleteEnquiry(enq)}
-                                >
-                                  <Trash2 size={13} />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                            </label>
+                            <button type="button" className="enquiry-delete" aria-label={`Delete enquiry ${enq.refCode}`} title="Delete enquiry" onClick={() => void handleDeleteEnquiry(enq)}><Trash2 size={16} /></button>
+                          </div>
+                        </div>
+                      </article>
+                    ))}
                   </div>
                 )}
               </section>
-            </>
+            </div>
           )}
 
           {/* CONSULTATIONS SECTION (Unified Online Consultation Platform) */}
@@ -1484,6 +1439,7 @@ export default function AdminDashboard() {
                       <option value="all">All Statuses</option>
                       <option value="published">Published</option>
                       <option value="draft">Draft</option>
+                      <option value="completed">Completed</option>
                       <option value="archived">Archived</option>
                     </select>
                   </div>
@@ -1652,6 +1608,7 @@ export default function AdminDashboard() {
                                   >
                                     <option value="published">Published</option>
                                     <option value="draft">Draft</option>
+                                    <option value="completed">Completed</option>
                                     <option value="archived">Archived</option>
                                   </select>
                                 </div>
@@ -2332,6 +2289,7 @@ export default function AdminDashboard() {
                             >
                               <option value="published">Published</option>
                               <option value="draft">Draft</option>
+                              <option value="completed">Completed</option>
                               <option value="archived">Archived</option>
                             </select>
                           </label>
