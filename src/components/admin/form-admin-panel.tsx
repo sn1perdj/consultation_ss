@@ -550,7 +550,7 @@ export default function FormAdminPanel({
       const response = await fetch('/api/forms/zoho-sync', { method: 'POST' });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Zoho sync failed.');
-      setNotice(data.updated > 0 ? `Synced ${data.updated} status ${data.updated === 1 ? 'change' : 'changes'} from Zoho CRM.` : `Zoho CRM is up to date (${data.checked} leads checked).`);
+      setNotice(data.updated > 0 ? `Synced ${data.updated} status ${data.updated === 1 ? 'change' : 'changes'} from Zoho CRM.` : `Zoho CRM is up to date (${data.checked} registrations checked).`);
       setVersion(v => v + 1);
     } catch (error) { setError(error instanceof Error ? error.message : 'Unable to sync from Zoho CRM.'); }
     finally { setSyncingZoho(false); }

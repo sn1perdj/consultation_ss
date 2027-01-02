@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { isAdminAuthenticated } from '@/lib/admin-auth';
 import { hasInPersonProgramme, normalizeRegistration, parseRegistration, productSessions, registrationSelections, selectedProducts, REGISTRATION_STATUSES, registrationTotals, validateRegistration, type RegistrationDocument, type RegistrationRecord } from '@/lib/registration';
 import { getRegistration, listRegistrations, saveRegistration, setRegistrationZohoLeadId, validRegistrationId } from '@/lib/registration-store';
-import { syncRegistrationToZohoLead } from '@/lib/zoho-crm';
+import { addRegistrationNoteToZoho, syncRegistrationToZohoLead, uploadRegistrationDocumentsToZoho } from '@/lib/zoho-crm';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -104,6 +104,16 @@ export async function POST(request: Request) {
       const zoho = await syncRegistrationToZohoLead(record);
       if (zoho.ok && zoho.leadId) {
         await setRegistrationZohoLeadId(record.id, zoho.leadId).catch(() => {});
+        const noteResult = await addRegistrationNoteToZoho(zoho.leadId, record);
+        if (!noteResult.ok && !noteResult.skipped) {
+          console.error(`[Zoho CRM] Note creation failed for ${record.refCode}: ${noteResult.error}`);
+        }
+        if (documents.length > 0) {
+          const uploadResult = await uploadRegistrationDocumentsToZoho(zoho.leadId, documents, files);
+          if (uploadResult.failed.length > 0) {
+            console.error(`[Zoho CRM] Attachment upload failed for ${record.refCode}: ${uploadResult.failed.join('; ')}`);
+          }
+        }
       } else if (!zoho.ok && !zoho.skipped) {
         console.error(`[Zoho CRM] Failed to sync ${record.refCode}: ${zoho.error}`);
       }

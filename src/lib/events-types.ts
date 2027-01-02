@@ -3,7 +3,16 @@ export type EventFilterCategory = 'all' | EventCategory;
 export type EventStatus = 'published' | 'draft' | 'archived' | 'completed';
 export type BookingStatus = 'pending' | 'confirmed' | 'cancelled';
 export type ConsultationStatus = 'pending' | 'scheduled' | 'completed' | 'cancelled';
-export type EnquiryStatus = 'new' | 'contacted' | 'resolved';
+export const ENQUIRY_STATUSES = ['new', 'contacted', 'follow_up', 'converted', 'resolved', 'junk'] as const;
+export type EnquiryStatus = typeof ENQUIRY_STATUSES[number];
+export const ENQUIRY_STATUS_LABELS: Record<EnquiryStatus, string> = {
+  new: 'New',
+  contacted: 'Contacted',
+  follow_up: 'Follow-up',
+  converted: 'Converted',
+  resolved: 'Resolved',
+  junk: 'Junk',
+};
 export type EnquiryTopic =
   | 'Course Information'
   | 'Upcoming Events'

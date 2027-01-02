@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { isAdminAuthenticated } from '@/lib/admin-auth';
 import { createEnquiry, listEnquiries } from '@/lib/events-store';
 import { ENQUIRY_TOPICS, type EnquiryTopic } from '@/lib/events-types';
+import { syncEnquiryToZohoLead } from '@/lib/zoho-crm';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -64,6 +65,10 @@ export async function POST(request: Request) {
 
   try {
     const result = await createEnquiry({ topic, fullName, email, phone, message });
+    const zoho = await syncEnquiryToZohoLead(result.enquiry);
+    if (!zoho.ok && !zoho.skipped) {
+      console.error(`[Zoho CRM] Failed to sync enquiry ${result.enquiry.refCode}: ${zoho.error}`);
+    }
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
     console.error('Failed to create enquiry:', error);

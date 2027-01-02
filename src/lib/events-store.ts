@@ -209,7 +209,7 @@ async function tryEnsurePgSchema(): Promise<boolean> {
             email TEXT NOT NULL DEFAULT '',
             phone TEXT NOT NULL,
             message TEXT NOT NULL DEFAULT '',
-            status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'contacted', 'resolved')),
+            status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'contacted', 'follow_up', 'converted', 'resolved', 'junk')),
             admin_notes TEXT NOT NULL DEFAULT '',
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -221,6 +221,8 @@ async function tryEnsurePgSchema(): Promise<boolean> {
         await db.query(`
           ALTER TABLE events DROP CONSTRAINT IF EXISTS events_status_check;
           ALTER TABLE events ADD CONSTRAINT events_status_check CHECK (status IN ('published', 'draft', 'archived', 'completed'));
+          ALTER TABLE enquiries DROP CONSTRAINT IF EXISTS enquiries_status_check;
+          ALTER TABLE enquiries ADD CONSTRAINT enquiries_status_check CHECK (status IN ('new', 'contacted', 'follow_up', 'converted', 'resolved', 'junk'));
         `);
 
         const { rows } = await db.query('SELECT COUNT(*)::int AS cnt FROM events');
@@ -1027,7 +1029,7 @@ export async function listEnquiries(filters: {
     const conditions: string[] = [];
     const params: unknown[] = [];
 
-    if (filters.status && ['new', 'contacted', 'resolved'].includes(filters.status)) {
+    if (filters.status && ['new', 'contacted', 'follow_up', 'converted', 'resolved', 'junk'].includes(filters.status)) {
       params.push(filters.status);
       conditions.push(`status = $${params.length}`);
     }
@@ -1048,7 +1050,7 @@ export async function listEnquiries(filters: {
 
   const store = await readLocalStore();
   let list = [...store.enquiries];
-  if (filters.status && ['new', 'contacted', 'resolved'].includes(filters.status)) {
+  if (filters.status && ['new', 'contacted', 'follow_up', 'converted', 'resolved', 'junk'].includes(filters.status)) {
     list = list.filter(e => e.status === filters.status);
   }
   if (filters.query?.trim()) {

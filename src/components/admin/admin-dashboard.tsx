@@ -53,6 +53,7 @@ import {
   type EventStatus,
 } from '@/lib/events-types';
 import ConsultationAdminPanel from '@/components/admin/consultation-admin-panel';
+import EnquiryAdminPanel from '@/components/admin/enquiry-admin-panel';
 import FormAdminPanel from '@/components/admin/form-admin-panel';
 import '@/styles/admin.css';
 
@@ -227,6 +228,10 @@ export default function AdminDashboard() {
   }, []);
 
   const requestAdminData = useCallback(async () => {
+    await Promise.allSettled([
+      fetch('/api/enquiries/zoho-sync', { method: 'POST' }),
+      fetch('/api/forms/zoho-sync', { method: 'POST' }),
+    ]);
     const [csRes, enqRes, evRes, bkRes, formRes] = await Promise.all([
       fetch('/api/consultations', { cache: 'no-store' }),
       fetch('/api/enquiries', { cache: 'no-store' }),
@@ -1305,80 +1310,16 @@ export default function AdminDashboard() {
           )}
           {/* ENQUIRIES SECTION */}
           {activeSection === 'enquiries' && (
-            <div className="enquiry-workspace">
-              <section className="enquiry-overview" aria-label="Enquiry summary">
-                {([
-                  { key: 'all', label: 'All enquiries', value: enquiryStats.total, detail: 'Your complete inbox', icon: Mail },
-                  { key: 'new', label: 'Awaiting reply', value: enquiryStats.fresh, detail: 'Ready for a first response', icon: Clock },
-                  { key: 'contacted', label: 'In conversation', value: enquiryStats.contacted, detail: 'Follow-ups in progress', icon: MessageSquareHeart },
-                  { key: 'resolved', label: 'Resolved', value: enquiryStats.resolved, detail: 'Conversations completed', icon: CheckCircle2 },
-                ] as const).map(({ key, label, value, detail, icon: Icon }) => (
-                  <button key={key} type="button" className={`enquiry-summary${enquiryStatusFilter === key ? ' is-active' : ''}`}
-                    aria-pressed={enquiryStatusFilter === key} onClick={() => setEnquiryStatusFilter(key)}>
-                    <span className="enquiry-summary-top"><span>{label}</span><Icon size={18} aria-hidden="true" /></span>
-                    <strong>{value.toLocaleString('en-IN')}</strong>
-                    <span className="enquiry-summary-detail">{detail}</span>
-                  </button>
-                ))}
-              </section>
-
-              <section className="enquiry-inbox" aria-labelledby="enquiry-inbox-title">
-                <div className="enquiry-inbox-heading">
-                  <div><p className="enquiry-eyebrow">Website messages</p><h2 id="enquiry-inbox-title">Enquiry inbox</h2><p>Connect with seekers and keep every follow-up on track.</p></div>
-                  <span className="enquiry-result-count" role="status">{filteredEnquiries.length} of {enquiries.length} enquiries</span>
-                </div>
-                <div className="enquiry-controls">
-                  <label className="enquiry-search"><Search size={18} aria-hidden="true" /><span className="enquiry-sr-only">Search enquiries</span>
-                    <input type="search" placeholder="Search name, email, phone or message?" value={enquirySearch} onChange={e => setEnquirySearch(e.target.value)} />
-                  </label>
-                  <div className="enquiry-filters" role="group" aria-label="Filter enquiries by status">
-                    {(['all', 'new', 'contacted', 'resolved'] as const).map(status => (
-                      <button key={status} type="button" aria-pressed={enquiryStatusFilter === status}
-                        className={enquiryStatusFilter === status ? 'is-active' : ''} onClick={() => setEnquiryStatusFilter(status)}>
-                        {status === 'all' ? 'All messages' : status.charAt(0).toUpperCase() + status.slice(1)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                {filteredEnquiries.length === 0 ? (
-                  <div className="enquiry-empty">
-                    <span className="enquiry-empty-icon"><Mail size={28} aria-hidden="true" /></span>
-                    <h3>{enquiries.length === 0 ? 'Your inbox is ready' : 'No matching enquiries'}</h3>
-                    <p>{enquiries.length === 0 ? 'New messages from your website will appear here.' : 'Try another search or clear your filters to see all messages.'}</p>
-                    {(enquirySearch || enquiryStatusFilter !== 'all') && <button className="admin-btn" type="button" onClick={() => { setEnquirySearch(''); setEnquiryStatusFilter('all'); }}>Clear filters</button>}
-                  </div>
-                ) : (
-                  <div className="enquiry-list">
-                    {filteredEnquiries.map(enq => (
-                      <article className={`enquiry-card is-${enq.status}`} key={enq.id}>
-                        <div className="enquiry-card-header">
-                          <div className="enquiry-person"><span className="enquiry-avatar" aria-hidden="true">{enq.fullName.trim().slice(0, 1).toUpperCase()}</span>
-                            <div><h3>{enq.fullName}</h3><span className="enquiry-reference">{enq.refCode}</span></div>
-                          </div>
-                          <time dateTime={enq.createdAt}>{new Date(enq.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</time>
-                        </div>
-                        <div className="enquiry-message"><span className="enquiry-topic">{enq.topic}</span><p>{enq.message}</p></div>
-                        <div className="enquiry-card-footer">
-                          <div className="enquiry-contact">
-                            <a href={`tel:${enq.phone}`}><ExternalLink size={14} aria-hidden="true" />{enq.phone}</a>
-                            {enq.email && <a href={`mailto:${enq.email}`}><Mail size={14} aria-hidden="true" />{enq.email}</a>}
-                          </div>
-                          <div className="enquiry-actions">
-                            <label className="enquiry-status"><span className="enquiry-sr-only">Status for enquiry {enq.refCode}</span>
-                              <span className={`enquiry-status-dot is-${enq.status}`} aria-hidden="true" />
-                              <select value={enq.status} onChange={e => void handleEnquiryStatus(enq, e.target.value as EnquiryStatus)}>
-                                <option value="new">New</option><option value="contacted">Contacted</option><option value="resolved">Resolved</option>
-                              </select>
-                            </label>
-                            <button type="button" className="enquiry-delete" aria-label={`Delete enquiry ${enq.refCode}`} title="Delete enquiry" onClick={() => void handleDeleteEnquiry(enq)}><Trash2 size={16} /></button>
-                          </div>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                )}
-              </section>
-            </div>
+            <EnquiryAdminPanel
+              enquiries={enquiries}
+              search={enquirySearch}
+              statusFilter={enquiryStatusFilter}
+              onSearchChange={setEnquirySearch}
+              onStatusFilterChange={setEnquiryStatusFilter}
+              onStatusChange={handleEnquiryStatus}
+              onDelete={handleDeleteEnquiry}
+              onRefresh={() => fetchAll()}
+            />
           )}
 
           {/* CONSULTATIONS SECTION (Unified Online Consultation Platform) */}
