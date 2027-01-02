@@ -75,7 +75,7 @@ export async function POST(request: Request) {
   if (!/^[a-f0-9]{64}$/.test(accessToken)) return NextResponse.json({ error: 'Invalid form session. Please reload and try again.' }, { status: 400 });
   const submissionAccessHash = createHash('sha256').update(accessToken).digest('hex');
   const now = new Date().toISOString();
-  const source = { page: '/form', utmSource: '', utmMedium: '', utmCampaign: '' };
+  const source = { page: '/registration', utmSource: '', utmMedium: '', utmCampaign: '' };
   try {
     const referrer = new URL(request.headers.get('referer') || '');
     if (referrer.origin === new URL(request.url).origin) {

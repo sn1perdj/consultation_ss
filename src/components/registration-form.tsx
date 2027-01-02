@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type ReactNode, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, Calendar, Check, CheckCircle2, ChevronRight, ClipboardList, Copy, HeartHandshake, LockKeyhole, Pencil, Plus, Trash2, UserCheck, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Calendar, Check, CheckCircle2, ChevronRight, ClipboardList, Copy, HeartHandshake, LockKeyhole, Pencil, Plus, RotateCcw, Trash2, UserCheck, Users } from 'lucide-react';
 import PhoneInput from '@/components/phone-input';
 import IdentityUpload from '@/components/identity-upload';
 import { type EventRecord } from '@/lib/events-types';
@@ -198,6 +198,22 @@ export default function RegistrationForm() {
     setStep(next); setErrors({}); setRequestError('');
     requestAnimationFrame(() => { heading.current?.focus({ preventScroll: true }); heading.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   }
+  function resetForm() {
+    if (sending || processing) return;
+    stopExpiryTimer();
+    clearStoredDraft();
+    draftStartedAt.current = null;
+    submissionKey.current = '';
+    submissionToken.current = '';
+    setInput(emptyRegistration());
+    setCategory('');
+    setStep(0);
+    setFiles({});
+    setErrors({});
+    setRequestError('');
+    setProcessing(false);
+    requestAnimationFrame(() => { heading.current?.focus({ preventScroll: true }); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  }
   function fileErrors() {
     const result: RegistrationErrors = {};
     if (inPerson) for (const key of ['mainId', ...input.dependents.flatMap((d, i) => d.attendeeType === 'adult' ? [`dependentId${i}`] : [])]) {
@@ -312,7 +328,7 @@ export default function RegistrationForm() {
         <a className="reg-back" href={`https://wa.me/918262882712?text=${encodeURIComponent(`Hello Shiva Science team, I have submitted my registration. Reference: ${reference}`)}`} target="_blank" rel="noopener noreferrer">Contact on WhatsApp <ArrowRight size={15} /></a>
       </div>
     </section> : <>
-      <div className="reg-intro"><div><p className="reg-breadcrumb">Registration <ChevronRight size={12} aria-hidden="true" /><span>New application</span></p><h1>Programme registration</h1><p>Complete the application below to join a programme or apply to volunteer.</p></div><span className="reg-intro-meta"><ClipboardList size={16} aria-hidden="true" />4 simple steps</span></div>
+      <div className="reg-intro"><div><p className="reg-breadcrumb">Registration <ChevronRight size={12} aria-hidden="true" /><span>New application</span></p><h1>Programme Registration</h1><p>Complete the application below to join a programme or apply to volunteer.</p></div><span className="reg-intro-meta"><ClipboardList size={16} aria-hidden="true" />4 simple steps</span></div>
       <div className="reg-layout"><nav className="reg-sidebar" aria-label="Registration progress"><ol className="reg-steps">{steps.map((label, index) => <li key={label} className={`${index === step ? 'is-current' : ''}${index < step ? ' is-complete' : ''}`}><button type="button" disabled={index > step || sending || processing} onClick={() => goTo(index)} aria-current={index === step ? 'step' : undefined}><span className="reg-step-number">{index < step ? <Check size={16} /> : index + 1}</span><span>{label}<small>{index < step ? 'Completed' : index === step ? 'In progress' : 'Upcoming'}</small></span></button></li>)}</ol></nav>
         <form className="reg-form ds-card" onSubmit={submit} noValidate aria-busy={sending}>
           <div className="reg-form-head"><div><span className="reg-step-caption">Step {step + 1} of {steps.length}</span><h2 ref={heading} tabIndex={-1}>{steps[step]}</h2><p>{descriptions[step]}</p></div><span className="reg-required-note">* Required fields</span></div>
@@ -480,7 +496,7 @@ export default function RegistrationForm() {
             </div>
           </>}
           </fieldset>
-          <footer className="reg-form-footer"><button type="button" className="reg-back" onClick={() => goTo(step - 1)} disabled={step === 0 || sending || processing}><ArrowLeft size={16} />Back</button><button className="ds-btn reg-primary" type="submit" disabled={sending || processing || (step === 0 && Boolean(input.person.dob) && ageOnDate(input.person.dob) < 18)}>{processing ? 'Preparing ID...' : sending ? 'Processing...' : step === 3 ? 'Submit' : 'Continue'}{!sending && step < 3 && <ArrowRight size={16} />}</button></footer><p className="reg-private-note"><LockKeyhole size={14} aria-hidden="true" />Your details are shared with our registration team.</p>
+          <footer className="reg-form-footer"><button type="button" className="reg-back" onClick={() => goTo(step - 1)} disabled={step === 0 || sending || processing}><ArrowLeft size={16} />Back</button><button type="button" className="reg-reset" onClick={resetForm} disabled={sending || processing || (!hasDraftContent(input, category, step) && Object.keys(files).length === 0)}><RotateCcw size={15} aria-hidden="true" />Reset</button><button className="ds-btn reg-primary" type="submit" disabled={sending || processing || (step === 0 && Boolean(input.person.dob) && ageOnDate(input.person.dob) < 18)}>{processing ? 'Preparing ID...' : sending ? 'Processing...' : step === 3 ? 'Submit' : 'Continue'}{!sending && step < 3 && <ArrowRight size={16} />}</button></footer><p className="reg-private-note"><LockKeyhole size={14} aria-hidden="true" />Your details are shared with our registration team.</p>
         </form>
         <aside className="reg-right-rail" aria-label="Application information"><section className="reg-summary ds-card" aria-labelledby="reg-summary-title"><div className="reg-summary-header"><ClipboardList size={18} /><h2 id="reg-summary-title">Application summary</h2><span className="reg-draft-badge">Draft</span></div>{products.length ? <div className="reg-selected-programme"><span className="reg-summary-label">{products.length} selected {products.length === 1 ? 'product' : 'products'}</span>{products.map(p => { const matchedEvent = findMatchingEvent(p, events); const eventDate = matchedEvent ? formatRegistrationEventDate(matchedEvent.startDate, matchedEvent.endDate) : ''; return <div className="reg-summary-programme-item" key={p.id}><h3>{p.name}</h3>{eventDate && <span className="reg-summary-date"><Calendar size={12} aria-hidden="true" />{eventDate}</span>}</div>; })}</div> : <div className="reg-summary-placeholder"><ClipboardList size={24} /><h3>No programme selected</h3><p>Choose your products in step 2 to see the fee calculation.</p></div>}{products.length > 0 && <div className="reg-summary-breakdown"><div className="reg-summary-line"><span>Attendees</span><strong>{totals.people}</strong></div>{totals.lines.map(line => <div className="reg-summary-line" key={line.productId}><span>{line.name}</span><strong>{moneyInr(line.total)}</strong></div>)}<div className="reg-summary-total"><span>Total fee</span><strong>{moneyInr(totals.total)}</strong></div><div className="reg-summary-line"><span>Payable now</span><strong>{moneyInr(totals.due)}</strong></div>{totals.balance > 0 && <div className="reg-summary-line"><span>Remaining balance</span><strong>{moneyInr(totals.balance)}</strong></div>}<p className="reg-fee-note">All amounts in INR. Seats are subject to availability.</p></div>}<div className="reg-summary-foot"><LockKeyhole size={15} /><span>Your information is shared only with our registration team.</span></div></section><section className="reg-help-card"><HeartHandshake size={20} /><div><h2>Need assistance?</h2><p>For programme guidance or more than three additional attendees, contact our team.</p><a href="https://wa.me/918262882712" target="_blank" rel="noopener noreferrer">Contact support <ArrowRight size={14} /></a></div></section></aside>
       </div></>}

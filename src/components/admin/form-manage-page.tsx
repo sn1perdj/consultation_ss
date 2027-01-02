@@ -201,9 +201,9 @@ export default function FormManagePage({ recordId }: { recordId: string }) {
   return (
     <main className="registration-admin form-detail-shell">
       <div className="form-detail-topbar">
-        <Link href="/admin" className="admin-btn">
+        <Link href="/admin#registrations" className="admin-btn">
           <ArrowLeft size={15} aria-hidden="true" />
-          Back to Submissions
+          Back to Registrations
         </Link>
         <div className="form-detail-topbar-actions">
           <select

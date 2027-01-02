@@ -56,23 +56,28 @@ import ConsultationAdminPanel from '@/components/admin/consultation-admin-panel'
 import FormAdminPanel from '@/components/admin/form-admin-panel';
 import '@/styles/admin.css';
 
-type AdminSection = 'consultations' | 'enquiries' | 'events' | 'bookings' | 'form';
+type AdminSection = 'consultations' | 'enquiries' | 'events' | 'bookings' | 'registrations';
 
 const ADMIN_SECTION_STORAGE_KEY = 'shiva_admin_section';
-const VALID_ADMIN_SECTIONS: AdminSection[] = ['consultations', 'enquiries', 'events', 'bookings', 'form'];
+const VALID_ADMIN_SECTIONS: AdminSection[] = ['consultations', 'enquiries', 'events', 'bookings', 'registrations'];
 const EVENT_BOOKINGS_DISABLED = true;
+
+function normalizeAdminSection(raw: string | null): AdminSection | null {
+  if (!raw) return null;
+  if (raw === 'form') return 'registrations';
+  if (VALID_ADMIN_SECTIONS.includes(raw as AdminSection)) {
+    return EVENT_BOOKINGS_DISABLED && raw === 'bookings' ? 'events' : (raw as AdminSection);
+  }
+  return null;
+}
 
 function readSavedSection(): AdminSection {
   if (typeof window === 'undefined') return 'consultations';
-  const hash = window.location.hash.replace(/^#/, '') as AdminSection;
-  if (VALID_ADMIN_SECTIONS.includes(hash)) {
-    return EVENT_BOOKINGS_DISABLED && hash === 'bookings' ? 'events' : hash;
-  }
+  const fromHash = normalizeAdminSection(window.location.hash.replace(/^#/, ''));
+  if (fromHash) return fromHash;
   try {
-    const stored = window.localStorage.getItem(ADMIN_SECTION_STORAGE_KEY) as AdminSection | null;
-    if (stored && VALID_ADMIN_SECTIONS.includes(stored)) {
-      return EVENT_BOOKINGS_DISABLED && stored === 'bookings' ? 'events' : stored;
-    }
+    const fromStorage = normalizeAdminSection(window.localStorage.getItem(ADMIN_SECTION_STORAGE_KEY));
+    if (fromStorage) return fromStorage;
   } catch {
     // Ignore storage access errors
   }
@@ -310,9 +315,9 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     const onHashChange = () => {
-      const raw = window.location.hash.replace(/^#/, '') as AdminSection;
-      if (VALID_ADMIN_SECTIONS.includes(raw)) {
-        const next: AdminSection = EVENT_BOOKINGS_DISABLED && raw === 'bookings' ? 'events' : raw;
+      const raw = window.location.hash.replace(/^#/, '');
+      const next = normalizeAdminSection(raw);
+      if (next) {
         setActiveSection(next);
         try {
           window.localStorage.setItem(ADMIN_SECTION_STORAGE_KEY, next);
@@ -975,8 +980,8 @@ export default function AdminDashboard() {
   };
 
   const sectionMeta: Record<AdminSection, { title: string; subtitle: string }> = {
-    form: {
-      title: 'Form',
+    registrations: {
+      title: 'Registrations',
       subtitle: 'Review programme registrations, attendee details and follow-ups',
     },
     consultations: {
@@ -1164,13 +1169,13 @@ export default function AdminDashboard() {
         <nav className="admin-nav" aria-label="Dashboard sections">
           <button
             type="button"
-            className={`admin-nav-item${activeSection === 'form' ? ' is-active' : ''}`}
-            aria-current={activeSection === 'form' ? 'page' : undefined}
-            onClick={() => selectSection('form')}
+            className={`admin-nav-item${activeSection === 'registrations' ? ' is-active' : ''}`}
+            aria-current={activeSection === 'registrations' ? 'page' : undefined}
+            onClick={() => selectSection('registrations')}
           >
             <ClipboardList size={18} aria-hidden="true" />
-            <span>Form</span>
-            <span className={`admin-nav-badge${formNewCount > 0 ? ' is-new-blink' : ''}`} aria-label={`${formNewCount} new form submissions`}>{formNewCount}</span>
+            <span>Registrations</span>
+            <span className={`admin-nav-badge${formNewCount > 0 ? ' is-new-blink' : ''}`} aria-label={`${formNewCount} new registrations`}>{formNewCount}</span>
           </button>
           <button
             type="button"
@@ -1231,7 +1236,7 @@ export default function AdminDashboard() {
               {storage === 'postgres' ? 'Postgres' : 'Local'}
             </span>
           </div>
-          <Link href={activeSection === 'form' ? '/form' : activeSection === 'consultations' ? '/consultation' : '/#events'} className="admin-btn">
+          <Link href={activeSection === 'registrations' ? '/registration' : activeSection === 'consultations' ? '/consultation' : '/#events'} className="admin-btn">
             <ExternalLink size={14} aria-hidden="true" />
             <span>View Live Site</span>
           </Link>
@@ -1268,7 +1273,7 @@ export default function AdminDashboard() {
                 className="admin-btn admin-refresh-btn"
                 aria-label="Refresh data"
                 title="Refresh data"
-                onClick={() => { if (activeSection === 'form') setFormRefreshVersion(v => v + 1); else void fetchAll(); }}
+                onClick={() => { if (activeSection === 'registrations') setFormRefreshVersion(v => v + 1); else void fetchAll(); }}
                 disabled={loadingData}
               >
                 <RefreshCw size={13} aria-hidden="true" className={loadingData ? 'is-spinning' : undefined} />
@@ -1291,7 +1296,7 @@ export default function AdminDashboard() {
         </header>
 
         <main className="admin-container">
-          {activeSection === 'form' && <FormAdminPanel refreshVersion={formRefreshVersion} onNewCountChange={setFormNewCount} />}
+          {activeSection === 'registrations' && <FormAdminPanel refreshVersion={formRefreshVersion} onNewCountChange={setFormNewCount} />}
           {/* ENQUIRIES SECTION */}
           {activeSection === 'enquiries' && (
             <div className="enquiry-workspace">
