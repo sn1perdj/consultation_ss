@@ -1,11 +1,14 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   Calendar,
   CalendarClock,
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
   Download,
   FileCheck2,
   IndianRupee,
@@ -16,7 +19,6 @@ import {
   Send,
   Settings,
   Users,
-  X,
 } from 'lucide-react';
 import {
   formatConsultationFee,
@@ -48,8 +50,6 @@ interface AdminStats {
   revenueUsd: number;
 }
 
-type WorkspaceTab = 'details' | 'schedule' | 'report' | 'notes';
-
 export default function ConsultationAdminPanel() {
   const [subTab, setSubTab] = useState<'bookings' | 'followups' | 'settings'>('bookings');
   const [stats, setStats] = useState<AdminStats | null>(null);
@@ -59,23 +59,22 @@ export default function ConsultationAdminPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Workspace modal
-  const [selected, setSelected] = useState<AdminBookingRow | null>(null);
-  const [wsTab, setWsTab] = useState<WorkspaceTab>('details');
-  const [schedDateIst, setSchedDateIst] = useState('');
-  const [schedDuration, setSchedDuration] = useState(60);
-  const [schedMeetLink, setSchedMeetLink] = useState('');
-  const [schedNotes, setSchedNotes] = useState('');
   const [wsBusy, setWsBusy] = useState(false);
-  const [wsMsg, setWsMsg] = useState('');
-
-  const [repTitle, setRepTitle] = useState('Personalised Consultation Report');
-  const [repSummary, setRepSummary] = useState('');
-  const [repGuidance, setRepGuidance] = useState('');
-  const [repPractices, setRepPractices] = useState('');
-  const [repInstructions, setRepInstructions] = useState('');
-  const [internalNoteDraft, setInternalNoteDraft] = useState('');
   const [adminReplyDrafts, setAdminReplyDrafts] = useState<Record<string, string>>({});
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const handleCopyBookingId = async (bookingId: string | null) => {
+    if (!bookingId) return;
+    try {
+      await navigator.clipboard.writeText(bookingId);
+      setCopiedId(bookingId);
+      window.setTimeout(() => {
+        setCopiedId(prev => (prev === bookingId ? null : prev));
+      }, 1800);
+    } catch {
+      // Ignore clipboard failures
+    }
+  };
 
   // Settings / Live Fee
   const [settings, setSettings] = useState<ConsultationSettings | null>(null);
@@ -147,48 +146,6 @@ export default function ConsultationAdminPanel() {
     return () => window.clearTimeout(id);
   }, [loadBookings, loadInbox, loadSettings]);
 
-  const openWorkspace = (b: AdminBookingRow) => {
-    setSelected(b);
-    setWsTab('details');
-    setWsMsg('');
-    setSchedDuration(b.reservationDurationMinutes || 60);
-    setSchedMeetLink(b.googleMeetLink || '');
-    setSchedNotes(b.appointmentInstructions || '');
-    setRepTitle(b.report?.title || 'Personalised Consultation Report');
-    setRepSummary(b.report?.summary || '');
-    setRepGuidance(b.report?.guidance || '');
-    setRepPractices(b.report?.practices || '');
-    setRepInstructions(b.report?.additionalInstructions || '');
-  };
-
-  const runAction = async (payload: Record<string, unknown>) => {
-    if (!selected) return;
-    setWsBusy(true);
-    setWsMsg('');
-    try {
-      const res = await fetch(`/api/consultation/admin/bookings/${selected.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = (await res.json()) as {
-        booking?: AdminBookingRow;
-        googleCalendarMessage?: string;
-        error?: string;
-      };
-      if (!res.ok || !data.booking) {
-        setWsMsg(data.error || 'Action failed.');
-      } else {
-        setSelected(data.booking);
-        setWsMsg(data.googleCalendarMessage || 'Changes saved successfully.');
-        void loadBookings();
-        void loadInbox();
-      }
-    } finally {
-      setWsBusy(false);
-    }
-  };
-
   const handleAdminReply = async (bookingRecordId: string, threadId: string) => {
     const body = (adminReplyDrafts[threadId] || '').trim();
     if (!body) return;
@@ -202,7 +159,6 @@ export default function ConsultationAdminPanel() {
       const data = (await res.json()) as { booking?: AdminBookingRow; error?: string };
       if (res.ok && data.booking) {
         setAdminReplyDrafts(prev => ({ ...prev, [threadId]: '' }));
-        if (selected?.id === bookingRecordId) setSelected(data.booking);
         void loadBookings();
         void loadInbox();
       }
@@ -492,14 +448,27 @@ export default function ConsultationAdminPanel() {
                   {bookings.map(b => (
                     <tr key={b.id}>
                       <td>
-                        <span className="ca-id-chip">{b.bookingId || 'PENDING'}</span>
+                        <div className="ca-id-cell">
+                          <span className="ca-id-chip">{b.bookingId || 'PENDING'}</span>
+                          {b.bookingId && (
+                            <button
+                              type="button"
+                              className={`ca-copy-icon-btn${copiedId === b.bookingId ? ' is-copied' : ''}`}
+                              onClick={() => void handleCopyBookingId(b.bookingId)}
+                              title={copiedId === b.bookingId ? 'Copied Booking ID' : 'Copy Booking ID'}
+                              aria-label={copiedId === b.bookingId ? `Copied ${b.bookingId}` : `Copy booking ID ${b.bookingId}`}
+                            >
+                              {copiedId === b.bookingId ? <Check size={13} /> : <Copy size={13} />}
+                            </button>
+                          )}
+                        </div>
                       </td>
                       <td>
                         <div className="ca-client-name">{b.fullName}</div>
                         <div className="ca-client-meta">{b.email} · {b.country}</div>
                       </td>
-                      <td>{b.category}</td>
-                      <td style={{ fontWeight: 600 }}>
+                      <td style={{ whiteSpace: 'nowrap' }}>{b.category}</td>
+                      <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
                         {formatConsultationFee(b.amount, b.currency)}
                       </td>
                       <td>
@@ -519,13 +488,12 @@ export default function ConsultationAdminPanel() {
                         {formatUtcForZone(b.scheduledStartUtc, 'Asia/Kolkata')}
                       </td>
                       <td style={{ textAlign: 'right' }}>
-                        <button
-                          type="button"
+                        <Link
+                          href={`/admin/consultations/${b.id}`}
                           className="ca-btn ca-btn--sm"
-                          onClick={() => openWorkspace(b)}
                         >
                           Manage
-                        </button>
+                        </Link>
                       </td>
                     </tr>
                   ))}
@@ -551,8 +519,20 @@ export default function ConsultationAdminPanel() {
                 <div className="ca-thread-head">
                   <div>
                     <div className="ca-client-name">{item.thread.subject}</div>
-                    <div className="ca-client-meta">
-                      {item.clientName} ({item.bookingId}) · {item.clientEmail}
+                    <div className="ca-client-meta" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <span>{item.clientName} ({item.bookingId})</span>
+                      {item.bookingId && (
+                        <button
+                          type="button"
+                          className={`ca-copy-icon-btn ca-copy-icon-btn--xs${copiedId === item.bookingId ? ' is-copied' : ''}`}
+                          onClick={() => void handleCopyBookingId(item.bookingId)}
+                          title={copiedId === item.bookingId ? 'Copied Booking ID' : 'Copy Booking ID'}
+                          aria-label={copiedId === item.bookingId ? `Copied ${item.bookingId}` : `Copy booking ID ${item.bookingId}`}
+                        >
+                          {copiedId === item.bookingId ? <Check size={11} /> : <Copy size={11} />}
+                        </button>
+                      )}
+                      <span>· {item.clientEmail}</span>
                     </div>
                   </div>
                   <span className={`ca-badge${item.thread.status === 'answered' ? ' ca-badge--ok' : ' ca-badge--warn'}`}>
@@ -664,265 +644,6 @@ export default function ConsultationAdminPanel() {
                   </span>
                 </div>
               ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* TABBED WORKSPACE MODAL */}
-      {selected && (
-        <div className="ca-modal-backdrop" onClick={() => setSelected(null)}>
-          <div className="ca-modal" onClick={e => e.stopPropagation()}>
-            <div className="ca-modal-head">
-              <div>
-                <span className="ca-id-chip" style={{ marginBottom: 4 }}>{selected.bookingId || 'PENDING'}</span>
-                <h2 className="ca-modal-title">{selected.fullName}</h2>
-              </div>
-              <button
-                type="button"
-                className="ca-btn ca-btn--sm"
-                aria-label="Close workspace"
-                onClick={() => setSelected(null)}
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="ca-modal-tabs" role="tablist">
-              {(
-                [
-                  { id: 'details', label: 'Client Details' },
-                  { id: 'schedule', label: 'Schedule & Meet' },
-                  { id: 'report', label: 'Report Editor' },
-                  { id: 'notes', label: `Internal Notes (${selected.internalNotes.length})` },
-                ] as const
-              ).map(t => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={wsTab === t.id}
-                  className={`ca-modal-tab${wsTab === t.id ? ' is-active' : ''}`}
-                  onClick={() => setWsTab(t.id)}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="ca-modal-body">
-              {wsMsg && (
-                <div className="ca-alert ca-alert--info" style={{ marginBottom: 14 }}>
-                  {wsMsg}
-                </div>
-              )}
-
-              {wsTab === 'details' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <div className="ca-detail-grid">
-                    <div className="ca-detail-box">
-                      <div className="ca-detail-label">Email</div>
-                      <div className="ca-detail-value">{selected.email}</div>
-                    </div>
-                    <div className="ca-detail-box">
-                      <div className="ca-detail-label">Mobile</div>
-                      <div className="ca-detail-value">{selected.countryCode} {selected.phone}</div>
-                    </div>
-                    <div className="ca-detail-box">
-                      <div className="ca-detail-label">Category</div>
-                      <div className="ca-detail-value">{selected.category}</div>
-                    </div>
-                    <div className="ca-detail-box">
-                      <div className="ca-detail-label">Workflow Stage</div>
-                      <div className="ca-detail-value">{selected.workflowStage}</div>
-                    </div>
-                  </div>
-                  <div className="ca-detail-box">
-                    <div className="ca-detail-label">Original Concerns</div>
-                    <div className="ca-detail-value" style={{ fontWeight: 400, whiteSpace: 'pre-wrap', lineHeight: 1.55 }}>
-                      {selected.concerns}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {wsTab === 'schedule' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <div className="ca-detail-grid">
-                    <div>
-                      <label className="ca-money-label" style={{ display: 'block', marginBottom: 5 }}>
-                        Date &amp; Time (IST)
-                      </label>
-                      <input
-                        type="datetime-local"
-                        className="ca-input"
-                        value={schedDateIst}
-                        onChange={e => setSchedDateIst(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <label className="ca-money-label" style={{ display: 'block', marginBottom: 5 }}>
-                        Calendar Reservation (mins)
-                      </label>
-                      <input
-                        type="number"
-                        min={15}
-                        className="ca-input"
-                        value={schedDuration}
-                        onChange={e => setSchedDuration(Number(e.target.value))}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="ca-money-label" style={{ display: 'block', marginBottom: 5 }}>
-                      Google Meet Link
-                    </label>
-                    <input
-                      className="ca-input"
-                      value={schedMeetLink}
-                      onChange={e => setSchedMeetLink(e.target.value)}
-                      placeholder="https://meet.google.com/..."
-                    />
-                  </div>
-                  <div>
-                    <label className="ca-money-label" style={{ display: 'block', marginBottom: 5 }}>
-                      Additional Instructions (optional)
-                    </label>
-                    <input
-                      className="ca-input"
-                      value={schedNotes}
-                      onChange={e => setSchedNotes(e.target.value)}
-                    />
-                  </div>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingTop: 4 }}>
-                    <button
-                      type="button"
-                      className="ca-btn ca-btn--primary"
-                      disabled={wsBusy}
-                      onClick={() =>
-                        void runAction({
-                          action: selected.appointmentStatus === 'scheduled' ? 'reschedule' : 'schedule',
-                          startDateTimeIst: schedDateIst,
-                          reservationDurationMinutes: schedDuration,
-                          manualMeetLink: schedMeetLink,
-                          instructions: schedNotes,
-                        })
-                      }
-                    >
-                      <Calendar size={14} /> Schedule &amp; Generate Google Meet
-                    </button>
-                    {selected.appointmentStatus !== 'completed' && (
-                      <button
-                        type="button"
-                        className="ca-btn"
-                        disabled={wsBusy}
-                        onClick={() => void runAction({ action: 'mark_completed' })}
-                      >
-                        <CheckCircle2 size={14} /> Mark Completed (Start 48h Clock)
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {wsTab === 'report' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <div>
-                    <label className="ca-money-label" style={{ display: 'block', marginBottom: 5 }}>Report Title</label>
-                    <input className="ca-input" value={repTitle} onChange={e => setRepTitle(e.target.value)} />
-                  </div>
-                  <div>
-                    <label className="ca-money-label" style={{ display: 'block', marginBottom: 5 }}>Summary</label>
-                    <textarea className="ca-textarea" value={repSummary} onChange={e => setRepSummary(e.target.value)} />
-                  </div>
-                  <div>
-                    <label className="ca-money-label" style={{ display: 'block', marginBottom: 5 }}>Personalised Guidance</label>
-                    <textarea className="ca-textarea" value={repGuidance} onChange={e => setRepGuidance(e.target.value)} />
-                  </div>
-                  <div>
-                    <label className="ca-money-label" style={{ display: 'block', marginBottom: 5 }}>Suggested Spiritual Practices</label>
-                    <textarea className="ca-textarea" value={repPractices} onChange={e => setRepPractices(e.target.value)} />
-                  </div>
-                  <div>
-                    <label className="ca-money-label" style={{ display: 'block', marginBottom: 5 }}>Additional Instructions</label>
-                    <textarea className="ca-textarea" style={{ minHeight: 60 }} value={repInstructions} onChange={e => setRepInstructions(e.target.value)} />
-                  </div>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    <button
-                      type="button"
-                      className="ca-btn"
-                      disabled={wsBusy}
-                      onClick={() =>
-                        void runAction({
-                          action: 'save_report',
-                          title: repTitle,
-                          summary: repSummary,
-                          guidance: repGuidance,
-                          practices: repPractices,
-                          additionalInstructions: repInstructions,
-                        })
-                      }
-                    >
-                      Save Draft
-                    </button>
-                    <button
-                      type="button"
-                      className="ca-btn ca-btn--primary"
-                      disabled={wsBusy}
-                      onClick={() =>
-                        void runAction({
-                          action: 'publish_report',
-                          title: repTitle,
-                          summary: repSummary,
-                          guidance: repGuidance,
-                          practices: repPractices,
-                          additionalInstructions: repInstructions,
-                        })
-                      }
-                    >
-                      <FileCheck2 size={14} /> Publish Report &amp; Notify Client
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {wsTab === 'notes' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <input
-                      className="ca-input"
-                      value={internalNoteDraft}
-                      onChange={e => setInternalNoteDraft(e.target.value)}
-                      placeholder="Add private admin-only note…"
-                    />
-                    <button
-                      type="button"
-                      className="ca-btn ca-btn--primary"
-                      disabled={wsBusy || !internalNoteDraft.trim()}
-                      onClick={() => {
-                        void runAction({ action: 'add_internal_note', body: internalNoteDraft });
-                        setInternalNoteDraft('');
-                      }}
-                    >
-                      Add Note
-                    </button>
-                  </div>
-                  {selected.internalNotes.length === 0 ? (
-                    <div className="ca-detail-box" style={{ color: '#7a6248', fontSize: 13 }}>
-                      No internal notes yet. Notes are never visible to clients.
-                    </div>
-                  ) : (
-                    selected.internalNotes.map(n => (
-                      <div key={n.id} className="ca-detail-box">
-                        <div className="ca-detail-label">
-                          {n.author} · {formatUtcForZone(n.createdAt, 'Asia/Kolkata')} IST
-                        </div>
-                        <div className="ca-detail-value" style={{ fontWeight: 400 }}>{n.body}</div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              )}
             </div>
           </div>
         </div>

@@ -54,7 +54,8 @@
   margin-top: 1px;
 }
 
-.admin-sidebar-close {
+.admin-sidebar-close,
+.admin-icon-btn.admin-sidebar-close {
   display: none;
 }
 
@@ -195,7 +196,8 @@
   padding-bottom: 44px;
 }
 
-.admin-menu-btn {
+.admin-menu-btn,
+.admin-icon-btn.admin-menu-btn {
   display: none;
 }
 
@@ -1856,7 +1858,8 @@
     transform: translateX(0);
   }
 
-  .admin-sidebar-close {
+  .admin-sidebar-close,
+  .admin-icon-btn.admin-sidebar-close {
     display: inline-grid;
   }
 
@@ -1869,7 +1872,8 @@
     backdrop-filter: blur(3px);
   }
 
-  .admin-menu-btn {
+  .admin-menu-btn,
+  .admin-icon-btn.admin-menu-btn {
     display: inline-grid;
   }
 }
