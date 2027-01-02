@@ -863,18 +863,41 @@
 
 @media (max-width: 767px) {
   .ca-root {
-    padding: 14px 14px 28px;
+    padding: 12px 12px 28px;
   }
 
-  .ca-kpi-grid,
+  .ca-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
   .ca-settings-grid,
   .ca-detail-grid {
     grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .ca-kpi-card {
+    padding: 10px 12px;
+    border-radius: 12px;
+  }
+
+  .ca-kpi-label {
+    font-size: 11px;
+  }
+
+  .ca-kpi-value {
+    font-size: 19px;
+  }
+
+  .ca-root :is(input, select, textarea) {
+    font-size: 16px;
   }
 
   .ca-fee-bar {
     flex-direction: column;
     align-items: stretch;
+    gap: 10px;
   }
 
   .ca-fee-controls {
@@ -883,6 +906,12 @@
 
   .ca-money-input {
     width: 100%;
+  }
+
+  .cm-topbar-inner {
+    padding: 10px 12px;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   .ca-modal-backdrop {
