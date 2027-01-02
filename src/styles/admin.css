@@ -1999,42 +1999,42 @@
 
   .admin-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    margin-bottom: 12px;
+    gap: 6px;
+    margin-bottom: 8px;
   }
 
   .admin-stat-card {
-    padding: 10px 12px;
-    gap: 9px;
-    border-radius: 12px;
+    padding: 9px 10px;
+    gap: 8px;
+    border-radius: 10px;
   }
 
   .admin-stat-icon {
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
     border-radius: 8px;
   }
 
   .admin-stat-icon svg {
-    width: 15px;
-    height: 15px;
+    width: 14px;
+    height: 14px;
   }
 
   .admin-stat-label {
-    font-size: 11px;
+    font-size: 10.5px;
   }
 
   .admin-stat-value {
-    font-size: 19px;
+    font-size: 17px;
   }
 
   .admin-panel {
-    border-radius: 14px;
+    border-radius: 12px;
   }
 
   .admin-toolbar {
-    padding: 10px 11px;
-    gap: 8px;
+    padding: 10px;
+    gap: 6px;
   }
 
   .admin-toolbar-filters {
@@ -2049,25 +2049,25 @@
   }
 
   .admin-search input {
-    height: 38px;
-    font-size: 16px;
-    padding: 6px 10px 6px 32px;
-    border-radius: 10px;
+    height: 36px;
+    font-size: 12.5px;
+    padding: 5px 10px 5px 30px;
+    border-radius: 9px;
   }
 
   .admin-search svg {
     left: 10px;
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
   }
 
   .admin-select {
     flex: 1 1 calc(50% - 3px);
     min-width: 0;
-    height: 38px;
-    font-size: 13.5px;
-    padding: 6px 10px;
-    border-radius: 10px;
+    height: 34px;
+    font-size: 11.5px;
+    padding: 4px 8px;
+    border-radius: 9px;
   }
 
   .admin-toolbar-actions {
@@ -2082,7 +2082,7 @@
   }
 
   .admin-toolbar-actions .admin-btn {
-    min-height: 28px;
+    min-height: 32px;
     padding: 4px 10px;
     font-size: 11.5px;
   }
@@ -2101,17 +2101,17 @@
   }
 
   .admin-events-list-body {
-    gap: 9px;
-    padding: 9px 10px 11px;
+    gap: 6px;
+    padding: 6px 8px 8px;
   }
 
   .admin-event-row {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 8px;
-    padding: 11px 12px;
-    border-radius: 12px;
+    gap: 6px;
+    padding: 9px 10px;
+    border-radius: 10px;
   }
 
   .admin-event-row:hover {
@@ -2510,26 +2510,28 @@
 .enquiry-workspace button:focus-visible, .enquiry-workspace a:focus-visible, .enquiry-status select:focus-visible { outline: 2px solid #9a6a1d; outline-offset: 3px; }
 @media (max-width: 1100px) { .enquiry-overview { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 767px) {
-  .enquiry-workspace { gap: 12px; }
-  .enquiry-overview { gap: 8px; }
-  .enquiry-summary { padding: 12px; border-radius: 12px; }
-  .enquiry-summary-top { font-size: 11.5px; }
+  .enquiry-workspace { gap: 8px; }
+  .enquiry-overview { gap: 6px; }
+  .enquiry-summary { padding: 9px 10px; border-radius: 10px; }
+  .enquiry-summary-top { font-size: 11px; }
   .enquiry-summary-detail { display: none; }
-  .enquiry-inbox-heading { align-items: flex-start; flex-direction: column; padding: 12px 14px; gap: 6px; }
-  .enquiry-inbox-heading h2 { font-size: 18px; line-height: 1.2; }
-  .enquiry-controls { padding: 0 14px 12px; gap: 8px; }
+  .enquiry-inbox-heading { align-items: flex-start; flex-direction: column; padding: 10px; gap: 4px; }
+  .enquiry-inbox-heading h2 { font-size: 15px; font-weight: 600; line-height: 1.2; }
+  .enquiry-controls { padding: 0 10px 10px; gap: 6px; }
   .enquiry-search { flex-basis: 100%; }
-  .enquiry-search input { min-height: 40px; font-size: 16px; }
+  .enquiry-search input { min-height: 36px; font-size: 12.5px; }
   .enquiry-filters { width: 100%; gap: 6px; overflow-x: auto; scrollbar-width: none; }
   .enquiry-filters::-webkit-scrollbar { display: none; }
-  .enquiry-filters button { padding: 6px 10px; min-height: 36px; font-size: 12px; white-space: nowrap; flex: 1; }
-  .enquiry-list { padding: 10px 12px; gap: 10px; }
-  .enquiry-card { padding: 12px 14px; border-radius: 12px; }
-  .enquiry-person { gap: 8px; }
-  .enquiry-card-header { align-items: flex-start; gap: 8px; }
-  .enquiry-contact { flex-direction: column; gap: 6px; width: 100%; }
-  .enquiry-contact a { min-height: 38px; font-size: 13px; }
+  .enquiry-filters button { padding: 5px 8px; min-height: 34px; font-size: 11.5px; white-space: nowrap; flex: 1; }
+  .enquiry-list { padding: 6px 8px; gap: 6px; }
+  .enquiry-card { padding: 10px 11px; border-radius: 10px; }
+  .enquiry-person { gap: 6px; }
+  .enquiry-card-header { align-items: flex-start; gap: 6px; }
+  .enquiry-contact { flex-direction: column; gap: 4px; width: 100%; }
+  .enquiry-contact a { min-height: 30px; font-size: 12px; }
   .enquiry-actions { justify-content: space-between; width: 100%; }
-  .enquiry-empty { padding: 36px 16px; font-size: 13px; }
+  .enquiry-status select { min-height: 30px; font-size: 11.5px; padding: 4px 8px; }
+  .enquiry-delete { min-width: 32px; min-height: 32px; }
+  .enquiry-empty { padding: 32px 14px; font-size: 12px; }
 }
-@media (max-width: 374px) { .enquiry-inbox-heading h2 { font-size: 20px; } .enquiry-card-header { flex-wrap: wrap; } }
+@media (max-width: 374px) { .enquiry-inbox-heading h2 { font-size: 14.5px; } .enquiry-card-header { flex-wrap: wrap; } }
