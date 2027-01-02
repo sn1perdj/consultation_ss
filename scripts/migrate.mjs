@@ -62,11 +62,21 @@ export async function applyMigrations(client, migrations, log = console.log) {
 
 async function main() {
   // CI uses the production env file; local runs use .env.local via the npm script.
-  const connectionString = process.env.DATABASE_MIGRATION_URL || process.env.DATABASE_URL;
-  if (!connectionString?.trim()) throw new Error('DATABASE_URL is required for migrations.');
+  const raw = process.env.DATABASE_MIGRATION_URL || process.env.DATABASE_URL;
+  if (!raw?.trim()) throw new Error('DATABASE_URL is required for migrations.');
   const targetEnv = process.env.DATABASE_MIGRATION_URL ? 'DATABASE_MIGRATION_URL' : 'DATABASE_URL';
+  const connectionString = raw.trim().replace(/^["']|["']$/g, '');
   let targetHost = '(invalid URL)';
-  try { targetHost = new URL(connectionString).hostname || '(empty host)'; } catch { /* leave as invalid URL */ }
+  try {
+    targetHost = new URL(connectionString).hostname || '(empty host)';
+  } catch {
+    const hints = [];
+    if (raw !== raw.trim()) hints.push('has leading/trailing whitespace');
+    if (/^["']/.test(raw.trim())) hints.push('wrapped in quotes');
+    if (/^[A-Z_]+=/.test(connectionString)) hints.push('contains KEY= prefix inside the value');
+    if (!/^postgres(ql)?:\/\//i.test(connectionString)) hints.push('does not start with postgresql:// or postgres://');
+    console.error(`Invalid ${targetEnv} (length=${raw.length}): ${hints.join(', ') || 'malformed URL'}`);
+  }
   console.log(`Connecting via ${targetEnv} to host: ${targetHost}`);
   const migrations = await readMigrations();
   const client = new pg.Client({ connectionString, connectionTimeoutMillis: 30_000 });
