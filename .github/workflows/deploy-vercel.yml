@@ -52,6 +52,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Test migration runner
+        run: npm run test:migrations
+
       - name: Install Vercel CLI
         run: npm install --global vercel@latest
 
@@ -64,6 +67,9 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: vercel build --prod
+
+      - name: Apply production database migrations
+        run: node --env-file=.vercel/.env.production.local scripts/migrate.mjs
 
       - name: Deploy production
         env:

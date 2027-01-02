@@ -3,7 +3,14 @@
 The workflow in `.github/workflows/deploy-vercel.yml` deploys pushes to `main`.
 It can also be run manually from GitHub Actions on `main`. Type checking, lint,
 and the production build must succeed before deployment. Production deployments
-run sequentially to avoid overlapping releases.
+run sequentially to avoid overlapping releases. After a successful build, pending
+SQL migrations run before deployment; a migration failure stops deployment.
+
+For new tables or columns, commit a new numbered SQL file in `db/migrations/`
+with the application changes. See [the migration guide](../db/migrations/README.md).
+The migration step uses the production `DATABASE_URL` downloaded from Vercel;
+no additional GitHub secret is needed. Editing `db/init.sql` alone does not apply
+schema changes to production.
 
 ## One-time setup
 
