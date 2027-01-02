@@ -64,6 +64,10 @@ async function main() {
   // CI uses the production env file; local runs use .env.local via the npm script.
   const connectionString = process.env.DATABASE_MIGRATION_URL || process.env.DATABASE_URL;
   if (!connectionString?.trim()) throw new Error('DATABASE_URL is required for migrations.');
+  const targetEnv = process.env.DATABASE_MIGRATION_URL ? 'DATABASE_MIGRATION_URL' : 'DATABASE_URL';
+  let targetHost = '(invalid URL)';
+  try { targetHost = new URL(connectionString).hostname || '(empty host)'; } catch { /* leave as invalid URL */ }
+  console.log(`Connecting via ${targetEnv} to host: ${targetHost}`);
   const migrations = await readMigrations();
   const client = new pg.Client({ connectionString, connectionTimeoutMillis: 30_000 });
   try {
