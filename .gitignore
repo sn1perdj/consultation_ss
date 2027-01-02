@@ -1,9 +1,50 @@
+# Dependencies and package-manager caches
 node_modules/
 .npm-cache/
-.tmp/
+.pnpm-store/
+
+# Build output and generated TypeScript files
 .next/
 out/
-.env
-.env.local
+build/
+dist/
 *.tsbuildinfo
 next-env.d.ts
+
+# Local environment and credentials (keep the setup template)
+.env
+.env.*
+!.env.example
+/.aws/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Runtime records and private consultation uploads
+/data/consultation-platform-store.json
+/data/events-store.json
+/data/consultation-uploads/
+
+# Local audit reports, temporary files, and test output
+/reports/
+.tmp/
+tmp/
+coverage/
+playwright-report/
+test-results/
+*.log
+
+# Local deployment metadata
+.vercel/
+.netlify/
+
+# Editor and operating-system files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
