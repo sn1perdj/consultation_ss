@@ -62,20 +62,24 @@ export async function applyMigrations(client, migrations, log = console.log) {
 
 async function main() {
   // CI uses the production env file; local runs use .env.local via the npm script.
-  const raw = process.env.DATABASE_MIGRATION_URL || process.env.DATABASE_URL;
-  if (!raw?.trim()) throw new Error('DATABASE_URL is required for migrations.');
-  const targetEnv = process.env.DATABASE_MIGRATION_URL ? 'DATABASE_MIGRATION_URL' : 'DATABASE_URL';
-  const connectionString = raw.trim().replace(/^["']|["']$/g, '');
+  const isPostgresUrl = (value) => /^postgres(ql)?:\/\//i.test(value);
+  const cleanUrl = (value) => (value ?? '').trim().replace(/^["']|["']$/g, '');
+  const migrationUrl = cleanUrl(process.env.DATABASE_MIGRATION_URL);
+  const dbUrl = cleanUrl(process.env.DATABASE_URL);
+  let targetEnv = 'DATABASE_URL';
+  let connectionString = dbUrl;
+  if (migrationUrl && isPostgresUrl(migrationUrl)) {
+    targetEnv = 'DATABASE_MIGRATION_URL';
+    connectionString = migrationUrl;
+  } else if (migrationUrl) {
+    console.warn(`Ignoring invalid DATABASE_MIGRATION_URL (length=${migrationUrl.length}): does not start with postgresql:// or postgres://`);
+  }
+  if (!connectionString) throw new Error('DATABASE_URL is required for migrations.');
   let targetHost = '(invalid URL)';
   try {
     targetHost = new URL(connectionString).hostname || '(empty host)';
   } catch {
-    const hints = [];
-    if (raw !== raw.trim()) hints.push('has leading/trailing whitespace');
-    if (/^["']/.test(raw.trim())) hints.push('wrapped in quotes');
-    if (/^[A-Z_]+=/.test(connectionString)) hints.push('contains KEY= prefix inside the value');
-    if (!/^postgres(ql)?:\/\//i.test(connectionString)) hints.push('does not start with postgresql:// or postgres://');
-    console.error(`Invalid ${targetEnv} (length=${raw.length}): ${hints.join(', ') || 'malformed URL'}`);
+    console.error(`Invalid ${targetEnv} (length=${connectionString.length}): does not start with postgresql:// or postgres://`);
   }
   console.log(`Connecting via ${targetEnv} to host: ${targetHost}`);
   const migrations = await readMigrations();
