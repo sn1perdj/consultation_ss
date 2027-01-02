@@ -25,7 +25,7 @@ interface WebhookBody {
   leadId?: string;
   Reference_Code?: string;
   refCode?: string;
-  Lead_Status?: string;
+  Registration_Status?: string;
   status?: string;
 }
 
@@ -53,15 +53,15 @@ export async function POST(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
   const zohoLeadId = (body.id || body.lead_id || body.leadId || sp.get('id') || sp.get('lead_id') || '').trim();
   const refCode = (body.Reference_Code || body.refCode || sp.get('Reference_Code') || sp.get('refCode') || '').trim();
-  const zohoStatus = (body.Lead_Status || body.status || sp.get('Lead_Status') || sp.get('status') || '').trim();
+  const zohoStatus = (body.Registration_Status || body.status || sp.get('Registration_Status') || sp.get('status') || '').trim();
 
   if (!zohoLeadId && !refCode) {
-    return NextResponse.json({ error: 'Missing Lead ID or Reference Code.' }, { status: 400 });
+    return NextResponse.json({ error: 'Missing Registration ID or Reference Code.' }, { status: 400 });
   }
 
   const mappedStatus = mapZohoToStatus(zohoStatus);
   if (!mappedStatus) {
-    return NextResponse.json({ ignored: true, reason: `Unmapped Lead_Status: ${zohoStatus || 'empty'}` });
+    return NextResponse.json({ ignored: true, reason: `Unmapped Registration_Status: ${zohoStatus || 'empty'}` });
   }
 
   try {

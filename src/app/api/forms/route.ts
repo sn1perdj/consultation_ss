@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { isAdminAuthenticated } from '@/lib/admin-auth';
 import { hasInPersonProgramme, normalizeRegistration, parseRegistration, productSessions, registrationSelections, selectedProducts, REGISTRATION_STATUSES, registrationTotals, validateRegistration, type RegistrationDocument, type RegistrationRecord } from '@/lib/registration';
 import { getRegistration, listRegistrations, saveRegistration, setRegistrationZohoLeadId, validRegistrationId } from '@/lib/registration-store';
-import { syncRegistrationToZohoLead } from '@/lib/zoho-crm';
+import { addRegistrationNoteToZoho, syncRegistrationToZohoLead, uploadRegistrationDocumentsToZoho } from '@/lib/zoho-crm';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,9 +14,18 @@ export async function GET(request: NextRequest) {
   if (!(await isAdminAuthenticated())) return NextResponse.json({ error: 'Admin authentication required.' }, { status: 401, headers: privateHeaders });
   const query = (request.nextUrl.searchParams.get('q') || '').trim().slice(0, 200);
   const status = request.nextUrl.searchParams.get('status') || 'all';
+  const programme = (request.nextUrl.searchParams.get('programme') || '').trim().slice(0, 120);
+  const level = (request.nextUrl.searchParams.get('level') || '').trim().slice(0, 60);
+  const rawDateStart = (request.nextUrl.searchParams.get('dateStart') || '').trim();
+  const rawDateEnd = (request.nextUrl.searchParams.get('dateEnd') || '').trim();
+  const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+  const dateStart = datePattern.test(rawDateStart) ? rawDateStart : '';
+  const dateEnd = dateStart && datePattern.test(rawDateEnd) ? rawDateEnd : '';
   const page = Math.min(100000, Math.max(1, Number(request.nextUrl.searchParams.get('page')) || 1));
   if (status !== 'all' && !REGISTRATION_STATUSES.some(s => s === status)) return NextResponse.json({ error: 'Invalid status.' }, { status: 400 });
-  try { return NextResponse.json(await listRegistrations(query, status, Math.floor(page)), { headers: privateHeaders }); }
+  if (rawDateStart && !dateStart) return NextResponse.json({ error: 'Invalid start date filter.' }, { status: 400 });
+  if (rawDateEnd && !dateEnd) return NextResponse.json({ error: 'Invalid end date filter.' }, { status: 400 });
+  try { return NextResponse.json(await listRegistrations(query, status, Math.floor(page), { programme, level, dateStart, dateEnd }), { headers: privateHeaders }); }
   catch { return NextResponse.json({ error: 'Unable to load submissions. Check the registration database and migrations.' }, { status: 503, headers: privateHeaders }); }
 }
 
@@ -75,7 +84,7 @@ export async function POST(request: Request) {
   if (!/^[a-f0-9]{64}$/.test(accessToken)) return NextResponse.json({ error: 'Invalid form session. Please reload and try again.' }, { status: 400 });
   const submissionAccessHash = createHash('sha256').update(accessToken).digest('hex');
   const now = new Date().toISOString();
-  const source = { page: '/form', utmSource: '', utmMedium: '', utmCampaign: '' };
+  const source = { page: '/registration', utmSource: '', utmMedium: '', utmCampaign: '' };
   try {
     const referrer = new URL(request.headers.get('referer') || '');
     if (referrer.origin === new URL(request.url).origin) {
@@ -85,7 +94,7 @@ export async function POST(request: Request) {
     }
   } catch { /* A missing referrer does not prevent registration. */ }
   const totals = registrationTotals(input);
-  const record: RegistrationRecord = { id, refCode: `SS-F-${id.replaceAll('-', '').slice(0, 12).toUpperCase()}`, createdAt: now, updatedAt: now, status: 'new', adminNotes: '', input, product: { ...product }, products, totals, documents, source, submissionAccessHash, paymentStatus: totals.total === 0 ? 'not_required' : 'pending' };
+  const record: RegistrationRecord = { id, refCode: `SS-F-${id.replaceAll('-', '').slice(0, 12).toUpperCase()}`, createdAt: now, updatedAt: now, status: 'pending', adminNotes: '', input, product: { ...product }, products, totals, documents, source, submissionAccessHash, paymentStatus: totals.total === 0 ? 'not_required' : 'pending' };
   try {
     const existing = await getRegistration(id);
     if (existing && existing.submissionAccessHash !== submissionAccessHash) return NextResponse.json({ error: 'This submission key is already in use. Reload the form.' }, { status: 409 });
@@ -95,6 +104,16 @@ export async function POST(request: Request) {
       const zoho = await syncRegistrationToZohoLead(record);
       if (zoho.ok && zoho.leadId) {
         await setRegistrationZohoLeadId(record.id, zoho.leadId).catch(() => {});
+        const noteResult = await addRegistrationNoteToZoho(zoho.leadId, record);
+        if (!noteResult.ok && !noteResult.skipped) {
+          console.error(`[Zoho CRM] Note creation failed for ${record.refCode}: ${noteResult.error}`);
+        }
+        if (documents.length > 0) {
+          const uploadResult = await uploadRegistrationDocumentsToZoho(zoho.leadId, documents, files);
+          if (uploadResult.failed.length > 0) {
+            console.error(`[Zoho CRM] Attachment upload failed for ${record.refCode}: ${uploadResult.failed.join('; ')}`);
+          }
+        }
       } else if (!zoho.ok && !zoho.skipped) {
         console.error(`[Zoho CRM] Failed to sync ${record.refCode}: ${zoho.error}`);
       }

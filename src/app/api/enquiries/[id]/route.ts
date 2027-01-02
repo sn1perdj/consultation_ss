@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import { isAdminAuthenticated } from '@/lib/admin-auth';
 import { deleteEnquiry, updateEnquiry } from '@/lib/events-store';
-import type { EnquiryStatus } from '@/lib/events-types';
+import { ENQUIRY_STATUSES, type EnquiryStatus } from '@/lib/events-types';
+import { updateZohoEnquiryLeadStatus } from '@/lib/zoho-crm';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const VALID_STATUSES = new Set<EnquiryStatus>(['new', 'contacted', 'resolved']);
+const VALID_STATUSES = new Set<EnquiryStatus>(ENQUIRY_STATUSES);
 
 export async function PATCH(
   request: Request,
@@ -30,6 +31,12 @@ export async function PATCH(
     const result = await updateEnquiry(id, { status, adminNotes: body.adminNotes });
     if (!result.enquiry) {
       return NextResponse.json({ error: 'Enquiry not found.' }, { status: 404 });
+    }
+    if (status) {
+      const zoho = await updateZohoEnquiryLeadStatus(result.enquiry);
+      if (!zoho.ok && !zoho.skipped) {
+        console.error(`[Zoho CRM] Failed to update enquiry lead status for ${result.enquiry.refCode}: ${zoho.error}`);
+      }
     }
     return NextResponse.json(result);
   } catch (error) {

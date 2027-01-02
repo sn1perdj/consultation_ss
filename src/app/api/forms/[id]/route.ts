@@ -1,10 +1,23 @@
 import { NextResponse } from 'next/server';
 import { isAdminAuthenticated } from '@/lib/admin-auth';
 import { REGISTRATION_STATUSES, type RegistrationStatus } from '@/lib/registration';
-import { deleteRegistration, setRegistrationZohoLeadId, updateRegistration, validRegistrationId } from '@/lib/registration-store';
+import { deleteRegistration, getRegistration, setRegistrationZohoLeadId, updateRegistration, validRegistrationId } from '@/lib/registration-store';
 import { updateZohoLeadStatus } from '@/lib/zoho-crm';
 
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+  if (!(await isAdminAuthenticated())) return NextResponse.json({ error: 'Admin authentication required.' }, { status: 401 });
+  const { id } = await context.params;
+  if (!validRegistrationId(id)) return NextResponse.json({ error: 'Invalid submission ID.' }, { status: 400 });
+  try {
+    const submission = await getRegistration(id);
+    return submission
+      ? NextResponse.json({ submission }, { headers: { 'Cache-Control': 'private, no-store' } })
+      : NextResponse.json({ error: 'Submission not found.' }, { status: 404 });
+  } catch { return NextResponse.json({ error: 'Unable to load submission.' }, { status: 503 }); }
+}
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   if (!(await isAdminAuthenticated())) return NextResponse.json({ error: 'Admin authentication required.' }, { status: 401 });
   const origin = request.headers.get('origin');

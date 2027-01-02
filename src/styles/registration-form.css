@@ -1,4 +1,4 @@
-/* Programme registration application. All rules are scoped to /form. */
+/* Programme registration application. All rules are scoped to /registration. */
 .registration-page {
   --reg-ink: #392f25;
   --reg-muted: #746c61;
@@ -100,6 +100,8 @@
 .registration-page .reg-primary { display: inline-flex; justify-content: center; align-items: center; gap: var(--space-2); min-height: var(--touch-target-min); padding: var(--space-2) var(--space-6); border: 1px solid #a27326; border-radius: var(--radius-btn); background: linear-gradient(180deg,#b48736,#a27326); color: #fffdf8; box-shadow: 0 1px 2px rgba(57,47,37,.08); font-size: var(--type-supporting); font-weight: 500; text-decoration: none; cursor: pointer; }
 .registration-page .reg-primary:hover:not(:disabled) { background: #91661f; }
 .reg-back { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--touch-target-min); padding: var(--space-2) var(--space-4); border: 1px solid #dcd6cc; border-radius: var(--radius-btn); background: #fff; color: #5c5142; font-size: var(--type-supporting); cursor: pointer; }
+.reg-reset { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--touch-target-min); padding: var(--space-2) var(--space-4); border: 1px solid transparent; border-radius: var(--radius-btn); background: transparent; color: var(--reg-muted); font-size: var(--type-supporting); font-weight: 500; cursor: pointer; transition: color .15s ease, border-color .15s ease, background-color .15s ease; }
+.reg-reset:hover:not(:disabled) { border-color: #e4cfc8; background: #fcf4f2; color: #94342d; }
 .reg-form-footer button:disabled { opacity: .45; cursor: default; }
 .reg-private-note { display: flex; justify-content: center; align-items: center; gap: var(--space-2); padding: 0 var(--space-8) var(--space-4); margin: 0; background: #fcfbf8; color: var(--reg-muted); font-size: var(--type-caption); line-height: 1.5; text-align: center; }
 .reg-right-rail { position: sticky; top: var(--space-6); display: grid; gap: var(--space-4); min-width: 0; }
@@ -223,6 +225,7 @@
   .reg-form-footer { padding: var(--space-4); gap: var(--space-2); }
   .registration-page .reg-primary { padding-inline: var(--space-4); }
   .reg-back { padding-inline: var(--space-2); }
+  .reg-reset { padding-inline: var(--space-2); }
   .reg-private-note { align-items: flex-start; padding: 0 var(--space-4) var(--space-4); }
   .reg-private-note svg { flex-shrink: 0; margin-top: var(--space-1); }
   .reg-right-rail { grid-template-columns: minmax(0,1fr); }

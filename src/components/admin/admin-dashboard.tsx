@@ -53,26 +53,32 @@ import {
   type EventStatus,
 } from '@/lib/events-types';
 import ConsultationAdminPanel from '@/components/admin/consultation-admin-panel';
+import EnquiryAdminPanel from '@/components/admin/enquiry-admin-panel';
 import FormAdminPanel from '@/components/admin/form-admin-panel';
 import '@/styles/admin.css';
 
-type AdminSection = 'consultations' | 'enquiries' | 'events' | 'bookings' | 'form';
+type AdminSection = 'consultations' | 'enquiries' | 'events' | 'bookings' | 'registrations';
 
 const ADMIN_SECTION_STORAGE_KEY = 'shiva_admin_section';
-const VALID_ADMIN_SECTIONS: AdminSection[] = ['consultations', 'enquiries', 'events', 'bookings', 'form'];
+const VALID_ADMIN_SECTIONS: AdminSection[] = ['consultations', 'enquiries', 'events', 'bookings', 'registrations'];
 const EVENT_BOOKINGS_DISABLED = true;
+
+function normalizeAdminSection(raw: string | null): AdminSection | null {
+  if (!raw) return null;
+  if (raw === 'form') return 'registrations';
+  if (VALID_ADMIN_SECTIONS.includes(raw as AdminSection)) {
+    return EVENT_BOOKINGS_DISABLED && raw === 'bookings' ? 'events' : (raw as AdminSection);
+  }
+  return null;
+}
 
 function readSavedSection(): AdminSection {
   if (typeof window === 'undefined') return 'consultations';
-  const hash = window.location.hash.replace(/^#/, '') as AdminSection;
-  if (VALID_ADMIN_SECTIONS.includes(hash)) {
-    return EVENT_BOOKINGS_DISABLED && hash === 'bookings' ? 'events' : hash;
-  }
+  const fromHash = normalizeAdminSection(window.location.hash.replace(/^#/, ''));
+  if (fromHash) return fromHash;
   try {
-    const stored = window.localStorage.getItem(ADMIN_SECTION_STORAGE_KEY) as AdminSection | null;
-    if (stored && VALID_ADMIN_SECTIONS.includes(stored)) {
-      return EVENT_BOOKINGS_DISABLED && stored === 'bookings' ? 'events' : stored;
-    }
+    const fromStorage = normalizeAdminSection(window.localStorage.getItem(ADMIN_SECTION_STORAGE_KEY));
+    if (fromStorage) return fromStorage;
   } catch {
     // Ignore storage access errors
   }
@@ -222,12 +228,16 @@ export default function AdminDashboard() {
   }, []);
 
   const requestAdminData = useCallback(async () => {
+    await Promise.allSettled([
+      fetch('/api/enquiries/zoho-sync', { method: 'POST' }),
+      fetch('/api/forms/zoho-sync', { method: 'POST' }),
+    ]);
     const [csRes, enqRes, evRes, bkRes, formRes] = await Promise.all([
       fetch('/api/consultations', { cache: 'no-store' }),
       fetch('/api/enquiries', { cache: 'no-store' }),
       fetch('/api/events?includeAll=1', { cache: 'no-store' }),
       fetch('/api/bookings', { cache: 'no-store' }),
-      fetch('/api/forms?status=new&page=1', { cache: 'no-store' }),
+      fetch('/api/forms?status=pending&page=1', { cache: 'no-store' }),
     ]);
     if (csRes.status === 401 || enqRes.status === 401 || evRes.status === 401 || bkRes.status === 401) {
       return { unauthorized: true as const };
@@ -310,9 +320,9 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     const onHashChange = () => {
-      const raw = window.location.hash.replace(/^#/, '') as AdminSection;
-      if (VALID_ADMIN_SECTIONS.includes(raw)) {
-        const next: AdminSection = EVENT_BOOKINGS_DISABLED && raw === 'bookings' ? 'events' : raw;
+      const raw = window.location.hash.replace(/^#/, '');
+      const next = normalizeAdminSection(raw);
+      if (next) {
         setActiveSection(next);
         try {
           window.localStorage.setItem(ADMIN_SECTION_STORAGE_KEY, next);
@@ -975,8 +985,8 @@ export default function AdminDashboard() {
   };
 
   const sectionMeta: Record<AdminSection, { title: string; subtitle: string }> = {
-    form: {
-      title: 'Form',
+    registrations: {
+      title: 'Registrations',
       subtitle: 'Review programme registrations, attendee details and follow-ups',
     },
     consultations: {
@@ -1164,13 +1174,13 @@ export default function AdminDashboard() {
         <nav className="admin-nav" aria-label="Dashboard sections">
           <button
             type="button"
-            className={`admin-nav-item${activeSection === 'form' ? ' is-active' : ''}`}
-            aria-current={activeSection === 'form' ? 'page' : undefined}
-            onClick={() => selectSection('form')}
+            className={`admin-nav-item${activeSection === 'registrations' ? ' is-active' : ''}`}
+            aria-current={activeSection === 'registrations' ? 'page' : undefined}
+            onClick={() => selectSection('registrations')}
           >
             <ClipboardList size={18} aria-hidden="true" />
-            <span>Form</span>
-            <span className={`admin-nav-badge${formNewCount > 0 ? ' is-new-blink' : ''}`} aria-label={`${formNewCount} new form submissions`}>{formNewCount}</span>
+            <span>Registrations</span>
+            <span className={`admin-nav-badge${formNewCount > 0 ? ' is-new-blink' : ''}`} aria-label={`${formNewCount} pending registrations`}>{formNewCount}</span>
           </button>
           <button
             type="button"
@@ -1231,7 +1241,7 @@ export default function AdminDashboard() {
               {storage === 'postgres' ? 'Postgres' : 'Local'}
             </span>
           </div>
-          <Link href={activeSection === 'form' ? '/form' : activeSection === 'consultations' ? '/consultation' : '/#events'} className="admin-btn">
+          <Link href={activeSection === 'registrations' ? '/registration' : activeSection === 'consultations' ? '/consultation' : '/#events'} className="admin-btn">
             <ExternalLink size={14} aria-hidden="true" />
             <span>View Live Site</span>
           </Link>
@@ -1268,7 +1278,7 @@ export default function AdminDashboard() {
                 className="admin-btn admin-refresh-btn"
                 aria-label="Refresh data"
                 title="Refresh data"
-                onClick={() => { if (activeSection === 'form') setFormRefreshVersion(v => v + 1); else void fetchAll(); }}
+                onClick={() => { if (activeSection === 'registrations') setFormRefreshVersion(v => v + 1); else void fetchAll(); }}
                 disabled={loadingData}
               >
                 <RefreshCw size={13} aria-hidden="true" className={loadingData ? 'is-spinning' : undefined} />
@@ -1291,83 +1301,25 @@ export default function AdminDashboard() {
         </header>
 
         <main className="admin-container">
-          {activeSection === 'form' && <FormAdminPanel refreshVersion={formRefreshVersion} onNewCountChange={setFormNewCount} />}
+          {activeSection === 'registrations' && (
+            <FormAdminPanel
+              refreshVersion={formRefreshVersion}
+              onNewCountChange={setFormNewCount}
+              events={events.filter(e => e.status === 'published' || e.status === 'completed')}
+            />
+          )}
           {/* ENQUIRIES SECTION */}
           {activeSection === 'enquiries' && (
-            <div className="enquiry-workspace">
-              <section className="enquiry-overview" aria-label="Enquiry summary">
-                {([
-                  { key: 'all', label: 'All enquiries', value: enquiryStats.total, detail: 'Your complete inbox', icon: Mail },
-                  { key: 'new', label: 'Awaiting reply', value: enquiryStats.fresh, detail: 'Ready for a first response', icon: Clock },
-                  { key: 'contacted', label: 'In conversation', value: enquiryStats.contacted, detail: 'Follow-ups in progress', icon: MessageSquareHeart },
-                  { key: 'resolved', label: 'Resolved', value: enquiryStats.resolved, detail: 'Conversations completed', icon: CheckCircle2 },
-                ] as const).map(({ key, label, value, detail, icon: Icon }) => (
-                  <button key={key} type="button" className={`enquiry-summary${enquiryStatusFilter === key ? ' is-active' : ''}`}
-                    aria-pressed={enquiryStatusFilter === key} onClick={() => setEnquiryStatusFilter(key)}>
-                    <span className="enquiry-summary-top"><span>{label}</span><Icon size={18} aria-hidden="true" /></span>
-                    <strong>{value.toLocaleString('en-IN')}</strong>
-                    <span className="enquiry-summary-detail">{detail}</span>
-                  </button>
-                ))}
-              </section>
-
-              <section className="enquiry-inbox" aria-labelledby="enquiry-inbox-title">
-                <div className="enquiry-inbox-heading">
-                  <div><p className="enquiry-eyebrow">Website messages</p><h2 id="enquiry-inbox-title">Enquiry inbox</h2><p>Connect with seekers and keep every follow-up on track.</p></div>
-                  <span className="enquiry-result-count" role="status">{filteredEnquiries.length} of {enquiries.length} enquiries</span>
-                </div>
-                <div className="enquiry-controls">
-                  <label className="enquiry-search"><Search size={18} aria-hidden="true" /><span className="enquiry-sr-only">Search enquiries</span>
-                    <input type="search" placeholder="Search name, email, phone or message?" value={enquirySearch} onChange={e => setEnquirySearch(e.target.value)} />
-                  </label>
-                  <div className="enquiry-filters" role="group" aria-label="Filter enquiries by status">
-                    {(['all', 'new', 'contacted', 'resolved'] as const).map(status => (
-                      <button key={status} type="button" aria-pressed={enquiryStatusFilter === status}
-                        className={enquiryStatusFilter === status ? 'is-active' : ''} onClick={() => setEnquiryStatusFilter(status)}>
-                        {status === 'all' ? 'All messages' : status.charAt(0).toUpperCase() + status.slice(1)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                {filteredEnquiries.length === 0 ? (
-                  <div className="enquiry-empty">
-                    <span className="enquiry-empty-icon"><Mail size={28} aria-hidden="true" /></span>
-                    <h3>{enquiries.length === 0 ? 'Your inbox is ready' : 'No matching enquiries'}</h3>
-                    <p>{enquiries.length === 0 ? 'New messages from your website will appear here.' : 'Try another search or clear your filters to see all messages.'}</p>
-                    {(enquirySearch || enquiryStatusFilter !== 'all') && <button className="admin-btn" type="button" onClick={() => { setEnquirySearch(''); setEnquiryStatusFilter('all'); }}>Clear filters</button>}
-                  </div>
-                ) : (
-                  <div className="enquiry-list">
-                    {filteredEnquiries.map(enq => (
-                      <article className={`enquiry-card is-${enq.status}`} key={enq.id}>
-                        <div className="enquiry-card-header">
-                          <div className="enquiry-person"><span className="enquiry-avatar" aria-hidden="true">{enq.fullName.trim().slice(0, 1).toUpperCase()}</span>
-                            <div><h3>{enq.fullName}</h3><span className="enquiry-reference">{enq.refCode}</span></div>
-                          </div>
-                          <time dateTime={enq.createdAt}>{new Date(enq.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</time>
-                        </div>
-                        <div className="enquiry-message"><span className="enquiry-topic">{enq.topic}</span><p>{enq.message}</p></div>
-                        <div className="enquiry-card-footer">
-                          <div className="enquiry-contact">
-                            <a href={`tel:${enq.phone}`}><ExternalLink size={14} aria-hidden="true" />{enq.phone}</a>
-                            {enq.email && <a href={`mailto:${enq.email}`}><Mail size={14} aria-hidden="true" />{enq.email}</a>}
-                          </div>
-                          <div className="enquiry-actions">
-                            <label className="enquiry-status"><span className="enquiry-sr-only">Status for enquiry {enq.refCode}</span>
-                              <span className={`enquiry-status-dot is-${enq.status}`} aria-hidden="true" />
-                              <select value={enq.status} onChange={e => void handleEnquiryStatus(enq, e.target.value as EnquiryStatus)}>
-                                <option value="new">New</option><option value="contacted">Contacted</option><option value="resolved">Resolved</option>
-                              </select>
-                            </label>
-                            <button type="button" className="enquiry-delete" aria-label={`Delete enquiry ${enq.refCode}`} title="Delete enquiry" onClick={() => void handleDeleteEnquiry(enq)}><Trash2 size={16} /></button>
-                          </div>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                )}
-              </section>
-            </div>
+            <EnquiryAdminPanel
+              enquiries={enquiries}
+              search={enquirySearch}
+              statusFilter={enquiryStatusFilter}
+              onSearchChange={setEnquirySearch}
+              onStatusFilterChange={setEnquiryStatusFilter}
+              onStatusChange={handleEnquiryStatus}
+              onDelete={handleDeleteEnquiry}
+              onRefresh={() => fetchAll()}
+            />
           )}
 
           {/* CONSULTATIONS SECTION (Unified Online Consultation Platform) */}
