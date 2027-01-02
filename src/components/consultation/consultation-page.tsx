@@ -488,26 +488,35 @@ export default function ConsultationPage({
             />
           </Link>
 
-          <div className="header-actions" style={{ gap: 12 }}>
-            <nav className="top-nav" aria-label="Main Navigation">
-              <Link href="/" className="top-nav-link">Home</Link>
-              <Link href="/#meditation" className="top-nav-link">Meditation</Link>
-              <Link href="/#healing" className="top-nav-link">Healing</Link>
-              <Link href="/#about" className="top-nav-link">About</Link>
-              <Link href="/contact" className="top-nav-link">Contact</Link>
-            </nav>
-
-            <button type="button" className="header-track-btn" onClick={scrollToTrack}>
-              <Search size={14} strokeWidth={2} aria-hidden="true" />
-              <span>Track Consultation</span>
+          <nav className="top-nav" aria-label="Main Navigation">
+            <Link href="/" className="top-nav-link">Home</Link>
+            <Link href="/#meditation" className="top-nav-link">Meditation</Link>
+            <Link href="/#healing" className="top-nav-link">Healing</Link>
+            <Link href="/#contact" className="top-nav-link">About</Link>
+            <Link href="/contact" className="top-nav-link">Contact</Link>
+            <span className="top-nav-divider" aria-hidden="true" />
+            <button
+              type="button"
+              className="header-track-btn"
+              onClick={scrollToTrack}
+              aria-label="Track Consultation"
+              title="Track Consultation"
+            >
+              <Search size={15} strokeWidth={2} aria-hidden="true" />
             </button>
+          </nav>
+
+          <div className="header-actions">
+            <Link href="/registration" className="header-register-btn">
+              Registration
+            </Link>
 
             <button
               type="button"
               className="consult-btn"
               onClick={() => openBooking()}
             >
-              Book Consultation
+              Consultation
             </button>
           </div>
         </header>

@@ -79,6 +79,7 @@
   align-items: center;
   gap: 8px;
 }
+.ca-mobile-fees-btn { display: none; }
 
 .ca-btn {
   display: inline-flex;
@@ -863,26 +864,335 @@
 
 @media (max-width: 767px) {
   .ca-root {
-    padding: 14px 14px 28px;
+    padding: 4px 0 24px;
+    gap: 8px;
   }
 
-  .ca-kpi-grid,
+  .ca-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .ca-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    overflow-x: visible;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 10px;
+  }
+
+  .ca-tab-settings {
+    display: none;
+  }
+
+  .ca-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ca-tab {
+    justify-content: center;
+    min-height: 34px;
+    padding: 0 8px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  .ca-tab-count {
+    min-width: 17px;
+    height: 17px;
+    font-size: 10px;
+    padding: 0 5px;
+  }
+
+  .ca-toolbar-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  .ca-refresh-btn {
+    display: none;
+  }
+
+  .ca-mobile-fees-btn {
+    display: inline-flex;
+  }
+
+  .ca-mobile-fees-btn.is-active {
+    background: linear-gradient(135deg, #a87523 0%, #cf9e42 46%, #b27f2a 100%);
+    border-color: rgba(255, 238, 194, 0.55);
+    color: #fffdf8;
+  }
+
+  .ca-fee-bar {
+    display: none;
+  }
+
+  .ca-settings-card {
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  .ca-settings-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 3px;
+  }
+
+  .ca-settings-sub {
+    font-size: 11px;
+    line-height: 1.35;
+    margin-bottom: 10px;
+  }
+
+  .ca-settings-card .ca-detail-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .ca-settings-card .ca-money-label {
+    font-size: 10.5px;
+    margin-bottom: 4px !important;
+  }
+
+  .ca-settings-card .ca-input {
+    min-height: 36px;
+    font-size: 12.5px;
+    padding: 6px 10px;
+  }
+
+  .ca-settings-card .ca-btn--primary {
+    min-height: 36px;
+    font-size: 12px;
+  }
+
+  .ca-integration-list {
+    gap: 6px;
+  }
+
+  .ca-integration-row {
+    padding: 8px 10px;
+    font-size: 12px;
+    gap: 8px;
+    border-radius: 9px;
+  }
+
+  .ca-btn {
+    min-height: 35px;
+    padding: 5px 8px;
+    font-size: 11.5px;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
+  .ca-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+
   .ca-settings-grid,
   .ca-detail-grid {
     grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .ca-kpi-card {
+    padding: 7px 9px;
+    gap: 7px;
+    border-radius: 9px;
+  }
+
+  .ca-kpi-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+  }
+
+  .ca-kpi-icon svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .ca-kpi-label {
+    font-size: 9.5px;
+    line-height: 1.2;
+  }
+
+  .ca-kpi-value {
+    font-size: 15px;
+    line-height: 1.15;
+    margin-top: 1px;
+  }
+
+  .ca-kpi-sub {
+    display: none;
+  }
+
+  .ca-root :is(input, select, textarea) {
+    font-size: 12.5px;
   }
 
   .ca-fee-bar {
     flex-direction: column;
     align-items: stretch;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 10px;
+  }
+
+  .ca-fee-info {
+    align-items: center;
+    gap: 7px;
+  }
+
+  .ca-fee-title {
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .ca-fee-desc {
+    display: none;
   }
 
   .ca-fee-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: end;
     width: 100%;
+    gap: 6px;
+  }
+
+  .ca-fee-controls .ca-btn--primary {
+    grid-column: auto;
+    width: auto;
+    min-height: 32px;
+    height: 32px;
+    padding: 0 12px;
+    font-size: 11px;
+  }
+
+  .ca-money-field {
+    gap: 2px;
+  }
+
+  .ca-money-label {
+    font-size: 9.5px;
+  }
+
+  .ca-money-input-wrap {
+    min-height: 32px;
+    height: 32px;
+  }
+
+  .ca-money-prefix {
+    font-size: 11px;
+    padding: 0 6px;
   }
 
   .ca-money-input {
     width: 100%;
+    min-height: 30px;
+    height: 30px;
+    font-size: 12px;
+    padding: 0 6px;
+  }
+
+  .ca-card {
+    border-radius: 12px;
+  }
+
+  .ca-card-head {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0;
+    gap: 0;
+    background: #fcfbf8;
+  }
+
+  .ca-search-wrap {
+    flex: none;
+    width: 100%;
+    max-width: none;
+    padding: 10px;
+  }
+
+  .ca-search-icon {
+    left: 20px;
+    width: 13px;
+    height: 13px;
+  }
+
+  .ca-search-input {
+    min-height: 36px;
+    padding-left: 32px;
+    font-size: 12.5px;
+    border-radius: 10px;
+    background: #fff;
+  }
+
+  .ca-filter-pills {
+    order: -1;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+    padding: 0 8px;
+    gap: 0;
+    border-bottom: 1px solid #e6e0d6;
+    background: #fffefa;
+  }
+
+  .ca-filter-pill {
+    min-height: 36px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: #746c61;
+    font-size: 11.5px;
+    font-weight: 500;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .ca-filter-pill.is-active {
+    background: transparent;
+    border-bottom-color: #a87523;
+    color: #906724;
+    font-weight: 600;
+  }
+
+  .ca-table {
+    font-size: 12px;
+  }
+
+  .ca-table thead th {
+    padding: 8px 10px;
+    font-size: 10px;
+  }
+
+  .ca-table tbody td {
+    padding: 10px;
+  }
+
+  .ca-table tbody td:first-child,
+  .ca-table thead th:first-child {
+    padding-left: 12px;
+  }
+
+  .ca-table tbody td:last-child,
+  .ca-table thead th:last-child {
+    padding-right: 12px;
+  }
+
+  .cm-topbar-inner {
+    padding: 8px 10px;
+    flex-wrap: wrap;
+    gap: 6px;
   }
 
   .ca-modal-backdrop {

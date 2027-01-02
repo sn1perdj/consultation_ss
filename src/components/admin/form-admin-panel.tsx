@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, ClipboardList, Copy, Download, ExternalLink, LoaderCircle, Mail, Phone, RefreshCw, Search, SlidersHorizontal, Trash2, Users } from 'lucide-react';
+import { findMatchingEvent, formatRegistrationEventDate } from '@/lib/registration-events';
 import {
   moneyInr,
   personFullName,
@@ -89,6 +90,38 @@ function formatSessionDateRange(startDate: string, endDate: string): string {
   return `${formatIsoDay(startDate)} – ${formatIsoDay(endDate)}`;
 }
 
+function sortProductsByLevel(products: RegistrationRecord['product'][]): RegistrationRecord['product'][] {
+  return [...products].sort((a, b) => {
+    const la = /level\s*(\d+)/i.exec(a.name);
+    const lb = /level\s*(\d+)/i.exec(b.name);
+    if (la && lb) return Number(la[1]) - Number(lb[1]);
+    return a.name.localeCompare(b.name, undefined, { numeric: true });
+  });
+}
+
+function formatMobileProgrammeAndDate(
+  products: RegistrationRecord['product'][],
+  events: EventRecord[],
+): { label: string; dateRange: string } {
+  const sorted = sortProductsByLevel(products);
+  const label = formatProgrammeSummary(sorted).label;
+  const starts: string[] = [];
+  const ends: string[] = [];
+  for (const p of sorted) {
+    const ev = findMatchingEvent(p, events);
+    if (ev?.startDate) starts.push(ev.startDate);
+    if (ev?.endDate) ends.push(ev.endDate);
+    else if (ev?.startDate) ends.push(ev.startDate);
+  }
+  starts.sort();
+  ends.sort();
+  const dateRange =
+    starts.length > 0
+      ? formatRegistrationEventDate(starts[0], ends[ends.length - 1] || starts[0])
+      : '';
+  return { label, dateRange };
+}
+
 function formatProgrammeSummary(products: RegistrationRecord['product'][]): { label: string; full: string } {
   const full = products.map(p => p.name).join(', ');
   if (products.length <= 1) return { label: full, full };
@@ -101,7 +134,7 @@ function formatProgrammeSummary(products: RegistrationRecord['product'][]): { la
   }
   return { label: products.map(p => p.name).join(' / '), full };
 }
-function SubmissionRow({ record, onSave, onDelete }: { record: RegistrationRecord; onSave: (value: RegistrationRecord) => void; onDelete: (value: RegistrationRecord) => void }) {
+function SubmissionRow({ record, events, onSave, onDelete }: { record: RegistrationRecord; events: EventRecord[]; onSave: (value: RegistrationRecord) => void; onDelete: (value: RegistrationRecord) => void }) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -180,8 +213,37 @@ function SubmissionRow({ record, onSave, onDelete }: { record: RegistrationRecor
       <div className="form-admin-row-programme" title={formatProgrammeSummary(products).full}>
         <strong>{formatProgrammeSummary(products).label}</strong>
         <span>{product.mode} · <Users size={12} aria-hidden="true" /> {totals.people}</span>
+        <div className="form-admin-mobile-prog-dates">
+          {(() => {
+            const { label, dateRange } = formatMobileProgrammeAndDate(products, events);
+            return (
+              <div className="form-admin-mobile-prog-item">
+                <b>{label}</b>
+                {dateRange && <small>{dateRange}</small>}
+              </div>
+            );
+          })()}
+        </div>
       </div>
       <div className="form-admin-row-checks">
+        <span className="form-admin-mobile-meta" onClick={e => e.stopPropagation()}>
+          <span className="form-admin-mobile-ref-wrap">
+            <span className="form-admin-mobile-ref">{record.refCode}</span>
+            <button
+              type="button"
+              className={`form-admin-mobile-copy-btn${copied ? ' is-copied' : ''}`}
+              aria-label={copied ? `Copied ${record.refCode}` : `Copy registration number ${record.refCode}`}
+              title={copied ? 'Copied!' : 'Copy registration number'}
+              onClick={e => void copyRefCode(e)}
+            >
+              {copied ? <Check size={11} aria-hidden="true" /> : <Copy size={11} aria-hidden="true" />}
+            </button>
+          </span>
+          <span className="form-admin-mobile-sep" aria-hidden="true">·</span>
+          <span className="form-admin-mobile-mode">{product.mode}</span>
+          <span className="form-admin-mobile-sep" aria-hidden="true">·</span>
+          <span className="form-admin-mobile-people"><Users size={10} aria-hidden="true" />{totals.people}</span>
+        </span>
         <span className={`form-admin-ops-badge ${paymentBadge.cls}`}>{paymentBadge.label}</span>
         {isInPerson && (
           <span className={`form-admin-ops-badge ${hasIdDocs ? 'is-id-ok' : 'is-id-missing'}`}>
@@ -672,7 +734,7 @@ export default function FormAdminPanel({
       {error && <div className="form-admin-error" role="alert">{error}<button type="button" onClick={() => setVersion(v => v + 1)}>Try again</button></div>}
       {loading && <div className="form-admin-loading"><LoaderCircle size={20} aria-hidden="true" /><span>Loading applications</span></div>}
       {!loading && !error && records.length === 0 && <div className="form-admin-empty"><span className="form-admin-empty-icon"><ClipboardList size={24} aria-hidden="true" /></span><h3>{status === 'archived' && !search && activeFilterCount === 0 ? 'No archived submissions' : hasActiveFilters ? 'No matching submissions' : 'No registrations yet'}</h3><p>{status === 'archived' && !search && activeFilterCount === 0 ? 'Archive submissions from any tab first, then restore or permanently delete them here.' : hasActiveFilters ? 'Try another search or clear the filters.' : 'Applications submitted through Programme Registration will appear here.'}</p>{!search && status === 'all' && activeFilterCount === 0 && <Link className="admin-btn" href="/registration" target="_blank"><ExternalLink size={14} aria-hidden="true" />Open Programme Registration</Link>}</div>}
-      {!loading && !error && records.length > 0 && <div className="form-admin-list">{records.map(record => <SubmissionRow key={`${record.id}-${record.updatedAt}`} record={record} onSave={updated => { setRecords(old => old.map(r => r.id === updated.id ? updated : r)); setVersion(v => v + 1); }} onDelete={deleted => { setRecords(old => old.filter(r => r.id !== deleted.id)); setVersion(v => v + 1); }} />)}</div>}
+      {!loading && !error && records.length > 0 && <div className="form-admin-list">{records.map(record => <SubmissionRow key={`${record.id}-${record.updatedAt}`} record={record} events={events} onSave={updated => { setRecords(old => old.map(r => r.id === updated.id ? updated : r)); setVersion(v => v + 1); }} onDelete={deleted => { setRecords(old => old.filter(r => r.id !== deleted.id)); setVersion(v => v + 1); }} />)}</div>}
       {!loading && total > 25 && <nav className="form-admin-pagination" aria-label="Submission pages"><button className="admin-btn" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Previous</button><span>Page {page} of {Math.ceil(total / 25)}</span><button className="admin-btn" disabled={page * 25 >= total} onClick={() => setPage(p => p + 1)}>Next</button></nav>}
     </section>
   </div>;

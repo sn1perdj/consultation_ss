@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import {
+  BookOpen,
+  Calendar,
   Check,
   ChevronDown,
   Copy,
@@ -12,6 +14,8 @@ import {
   RefreshCw,
   Search,
   Trash2,
+  User,
+  X,
 } from 'lucide-react';
 import { ENQUIRY_STATUS_LABELS, ENQUIRY_STATUSES, ENQUIRY_TOPICS, type EnquiryRecord, type EnquiryStatus } from '@/lib/events-types';
 import '@/styles/registration-admin.css';
@@ -120,6 +124,10 @@ function EnquiryRow({
           }
         }}
       >
+        <span className="enquiry-mobile-avatar" aria-hidden="true">
+          <User size={18} strokeWidth={2} />
+        </span>
+
         <div className="form-admin-row-left">
           <div className="form-admin-applicant">
             <div>
@@ -141,7 +149,10 @@ function EnquiryRow({
         </div>
 
         <div className="form-admin-row-programme enquiry-admin-message-col">
-          <strong>{record.topic}</strong>
+          <strong>
+            <BookOpen size={12} className="enquiry-mobile-topic-icon" aria-hidden="true" />
+            {record.topic}
+          </strong>
           <span className="enquiry-admin-preview">{record.message.replace(/\s+/g, ' ')}</span>
         </div>
 
@@ -160,12 +171,30 @@ function EnquiryRow({
 
         <div className="form-admin-row-fee">
           <time dateTime={record.createdAt}>
+            <Calendar size={11} className="enquiry-mobile-date-icon" aria-hidden="true" />
             {new Date(record.createdAt).toLocaleDateString('en-IN', {
               day: 'numeric',
               month: 'short',
               year: 'numeric',
             })}
           </time>
+        </div>
+
+        <div className="form-admin-row-checks enquiry-admin-mobile-checks" onClick={e => e.stopPropagation()}>
+          <span className="form-admin-mobile-meta">
+            <span className="form-admin-mobile-ref-wrap">
+              <span className="form-admin-mobile-ref">{record.refCode}</span>
+              <button
+                type="button"
+                className={`form-admin-mobile-copy-btn${copied ? ' is-copied' : ''}`}
+                aria-label={copied ? `Copied ${record.refCode}` : `Copy enquiry reference ${record.refCode}`}
+                title={copied ? 'Copied!' : 'Copy enquiry reference'}
+                onClick={e => void copyRefCode(e)}
+              >
+                {copied ? <Check size={11} aria-hidden="true" /> : <Copy size={11} aria-hidden="true" />}
+              </button>
+            </span>
+          </span>
         </div>
 
         <div className="form-admin-row-actions" onClick={e => e.stopPropagation()}>
@@ -200,7 +229,114 @@ function EnquiryRow({
       </div>
 
       {expanded && (
-        <div className="enquiry-admin-expanded">
+        <div
+          className="enquiry-mobile-modal-backdrop"
+          role="presentation"
+          onClick={() => setExpanded(false)}
+        >
+          <div
+            className="enquiry-mobile-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`enq-modal-title-${record.id}`}
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="enquiry-mobile-modal-head">
+              <div>
+                <h3 id={`enq-modal-title-${record.id}`}>{record.fullName}</h3>
+                <span className="form-admin-mobile-ref-wrap">
+                  <span className="form-admin-mobile-ref">{record.refCode}</span>
+                  <button
+                    type="button"
+                    className={`form-admin-mobile-copy-btn${copied ? ' is-copied' : ''}`}
+                    aria-label={copied ? `Copied ${record.refCode}` : `Copy enquiry reference ${record.refCode}`}
+                    onClick={e => void copyRefCode(e)}
+                  >
+                    {copied ? <Check size={11} aria-hidden="true" /> : <Copy size={11} aria-hidden="true" />}
+                  </button>
+                </span>
+              </div>
+              <button
+                type="button"
+                className="enquiry-mobile-modal-close"
+                aria-label="Close"
+                onClick={() => setExpanded(false)}
+              >
+                <X size={15} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="enquiry-mobile-modal-body">
+              <div className="enquiry-mobile-modal-row">
+                <div>
+                  <span className="enquiry-admin-expanded-label">Topic</span>
+                  <strong>{record.topic}</strong>
+                </div>
+                <div>
+                  <span className="enquiry-admin-expanded-label">Date</span>
+                  <strong>
+                    {new Date(record.createdAt).toLocaleDateString('en-IN', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </strong>
+                </div>
+              </div>
+
+              {(record.email || record.phone) && (
+                <div className="enquiry-admin-mobile-contacts">
+                  {record.email && (
+                    <a href={`mailto:${record.email}`}>
+                      <Mail size={12} aria-hidden="true" />
+                      {record.email}
+                    </a>
+                  )}
+                  {record.phone && (
+                    <a href={`tel:${record.phone}`}>
+                      <Phone size={12} aria-hidden="true" />
+                      {record.phone}
+                    </a>
+                  )}
+                </div>
+              )}
+
+              <div className="enquiry-mobile-modal-msg">
+                <span className="enquiry-admin-expanded-label">Message</span>
+                <p>{record.message}</p>
+              </div>
+            </div>
+
+            <div className="enquiry-mobile-modal-foot">
+              <select
+                className={`form-admin-quick-select ${ENQUIRY_STATUS_CLASS[record.status]}`}
+                aria-label={`Change status for ${record.fullName}`}
+                value={record.status}
+                disabled={saving}
+                onChange={e => void handleStatus(e.target.value as EnquiryStatus)}
+              >
+                {ENQUIRY_STATUSES.map(s => (
+                  <option value={s} key={s}>
+                    {ENQUIRY_STATUS_LABELS[s]}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="enquiry-admin-delete-btn"
+                disabled={saving}
+                aria-label={`Delete enquiry ${record.refCode}`}
+                onClick={e => void handleDelete(e)}
+              >
+                <Trash2 size={14} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {expanded && (
+        <div className="enquiry-admin-expanded enquiry-desktop-expanded">
           <span className="enquiry-admin-expanded-label">Message</span>
           <p>{record.message}</p>
         </div>

@@ -1268,6 +1268,13 @@ export default function AdminDashboard() {
               </button>
               <div className="admin-brand-text">
                 <h1 className="admin-brand-title">{sectionMeta[activeSection].title}</h1>
+                <div className="admin-mobile-topbar-brand">
+                  <Image src="/resources/logo.png" alt="Shiva Science" width={30} height={30} className="admin-mobile-topbar-logo" />
+                  <span className="admin-mobile-topbar-words">
+                    <strong>Shiva Science</strong>
+                    <small>Admin Portal</small>
+                  </span>
+                </div>
                 <div className="admin-brand-sub">{sectionMeta[activeSection].subtitle}</div>
               </div>
             </div>

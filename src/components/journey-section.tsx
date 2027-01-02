@@ -57,7 +57,7 @@ const JOURNEY_CARDS: JourneyCardData[] = [
       { label: 'Sadhana', icon: Sun },
     ],
     ctaLabel: 'Explore Courses',
-    ctaHref: '#meditation',
+    ctaHref: '#kundalini',
   },
   {
     id: 'healing',
@@ -76,7 +76,7 @@ const JOURNEY_CARDS: JourneyCardData[] = [
       { label: 'Pitru Dosha', icon: Users },
     ],
     ctaLabel: 'Explore Healing',
-    ctaHref: '#healing',
+    ctaHref: '#events',
   },
   {
     id: 'consultation',
@@ -640,7 +640,7 @@ export default function JourneySection() {
     return (
       <article
         key={`${setName}-${card.id}`}
-        id={isClone ? undefined : card.id}
+        id={isClone || card.id === 'meditation' || card.id === 'healing' ? undefined : card.id}
         data-set={setName}
         data-card-index={index}
         aria-hidden={isClone ? 'true' : undefined}
@@ -698,6 +698,9 @@ export default function JourneySection() {
       className="journey-section"
       aria-labelledby="journey-heading"
     >
+      {/* Top-of-section anchor hooks so #meditation and #healing keep the Journey heading visible */}
+      <span id="meditation" className="journey-anchor" aria-hidden="true" />
+      <span id="healing" className="journey-anchor" aria-hidden="true" />
       <div className="journey-aura" aria-hidden="true">
         <span className="journey-smoke is-mist-a" />
         <span className="journey-smoke is-mist-b" />

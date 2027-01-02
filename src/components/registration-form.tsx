@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type FormEven
 import { ArrowLeft, ArrowRight, Calendar, Check, CheckCircle2, ChevronRight, ClipboardList, Copy, HeartHandshake, LockKeyhole, Pencil, Plus, RotateCcw, Trash2, UserCheck, Users } from 'lucide-react';
 import PhoneInput from '@/components/phone-input';
 import IdentityUpload from '@/components/identity-upload';
+import MobileSelect from '@/components/mobile-select';
 import { type EventRecord } from '@/lib/events-types';
 import { findMatchingEvent, formatRegistrationEventDate } from '@/lib/registration-events';
 import { ageOnDate, emptyDependent, emptyRegistration, GENDERS, hasInPersonProgramme, isProductAvailable, isSessionAvailable, MARITAL_STATUSES, moneyInr, personFullName, productSessions, REFERRAL_SOURCES, REGISTRATION_CATEGORIES, REGISTRATION_PRODUCTS, registrationTotals, RELATIONSHIPS, SEAT_OPTIONS, selectedProducts, validateRegistration, VOLUNTEER_SKILLS, type RegistrationAddress, type RegistrationDependent, type RegistrationErrors, type RegistrationInput } from '@/lib/registration';
@@ -13,6 +14,175 @@ import { ageOnDate, emptyDependent, emptyRegistration, GENDERS, hasInPersonProgr
 const steps = ['Your details', 'Your programme', 'Attendees & ID', 'Review & pay'];
 const descriptions = ['Enter the main applicant information. You must be 18 or older.', 'Choose one or more products and the dates you want to attend.', 'Choose seats and add minor or adult attendees.', 'Review the calculation and choose token or full payment online.'];
 const countries = ['India', 'United States', 'United Kingdom', 'Canada', 'Australia', 'United Arab Emirates', 'Singapore', 'Germany', 'France', 'New Zealand', 'South Africa', 'Nepal', 'Sri Lanka'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function daysInMonth(year: number, month: number): number {
+  if (!month) return 31;
+  return new Date(year || 2000, month, 0).getDate();
+}
+function DobInput({
+  id,
+  value,
+  max,
+  onChange,
+  inputProps,
+}: {
+  id: string;
+  value: string;
+  max: string;
+  onChange: (value: string) => void;
+  inputProps: Record<string, unknown>;
+}) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const vy = match?.[1] ?? '';
+  const vm = match?.[2] ?? '';
+  const vd = match?.[3] ?? '';
+  const [partial, setPartial] = useState({ y: '', m: '', d: '' });
+  const [dateError, setDateError] = useState('');
+  const y = vy || partial.y;
+  const m = vm || partial.m;
+  const d = vd || partial.d;
+  const maxYear = Number(max.slice(0, 4)) || new Date().getFullYear();
+  const years = Array.from({ length: 111 }, (_, i) => String(maxYear - i));
+  const selectedMonthIndex = m ? Number(m) : 0;
+  const monthLabel = selectedMonthIndex ? MONTHS[selectedMonthIndex - 1] : '';
+  const maxValidDay = selectedMonthIndex
+    ? daysInMonth(y ? Number(y) : 2000, selectedMonthIndex)
+    : 31;
+
+  const dayOptions = Array.from({ length: 31 }, (_, i) => {
+    const dayStr = String(i + 1).padStart(2, '0');
+    const impossible = Boolean(selectedMonthIndex) && i + 1 > maxValidDay;
+    return { value: dayStr, label: dayStr, disabled: impossible };
+  });
+  const monthOptions = MONTHS.map((label, idx) => ({
+    value: String(idx + 1).padStart(2, '0'),
+    label,
+  }));
+  const yearOptions = years.map(year => ({ value: year, label: year }));
+
+  function update(nextY: string, nextM: string, nextD: string) {
+    const mNum = nextM ? Number(nextM) : 0;
+    const dNum = nextD ? Number(nextD) : 0;
+    const limit = mNum ? daysInMonth(nextY ? Number(nextY) : 2000, mNum) : 31;
+
+    if (mNum && dNum && dNum > limit) {
+      const mName = MONTHS[mNum - 1];
+      setPartial({ y: nextY, m: nextM, d: nextD });
+      setDateError(
+        nextY
+          ? `${mName} ${nextY} has only ${limit} days — please select a valid date.`
+          : `${mName} has at most ${limit} days — please select a valid date.`
+      );
+      if (value) onChange('');
+      return;
+    }
+
+    setDateError('');
+    if (nextY && nextM && nextD) {
+      setPartial({ y: '', m: '', d: '' });
+      onChange(`${nextY}-${nextM}-${nextD}`);
+    } else {
+      setPartial({ y: nextY, m: nextM, d: nextD });
+      if (value) onChange('');
+    }
+  }
+
+  return (
+    <>
+      <input
+        {...inputProps}
+        className="ds-input reg-dob-native"
+        type="date"
+        value={value}
+        max={max}
+        onChange={e => onChange(e.target.value)}
+      />
+      <div className="reg-dob-mobile" role="group" aria-labelledby={`${id}-label`}>
+        <MobileSelect
+          className="reg-dob-select"
+          value={d}
+          placeholder="Day"
+          sheetTitle="Select day"
+          options={dayOptions}
+          invalid={Boolean(dateError)}
+          ariaLabel="Birth day"
+          onChange={nextD => update(y, m, nextD)}
+        />
+        <MobileSelect
+          className="reg-dob-select"
+          value={m}
+          placeholder="Month"
+          sheetTitle="Select month"
+          options={monthOptions}
+          invalid={Boolean(dateError)}
+          ariaLabel="Birth month"
+          onChange={nextM => update(y, nextM, d)}
+        />
+        <MobileSelect
+          className="reg-dob-select"
+          value={y}
+          placeholder="Year"
+          sheetTitle={monthLabel ? `Select year (${monthLabel})` : 'Select year'}
+          options={yearOptions}
+          invalid={Boolean(dateError)}
+          ariaLabel="Birth year"
+          onChange={nextY => update(nextY, m, d)}
+        />
+      </div>
+      {dateError && (
+        <p className="reg-field-error reg-dob-error" role="alert">
+          {dateError}
+        </p>
+      )}
+    </>
+  );
+}
+function EmergencyPhoneInput({
+  id,
+  value,
+  defaultCountry,
+  defaultCode,
+  onChange,
+  error,
+}: {
+  id: string;
+  value: string;
+  defaultCountry: string;
+  defaultCode: string;
+  onChange: (value: string) => void;
+  error?: string;
+}) {
+  const match = /^(\+\d{1,4})\s+(.*)$/.exec(value.trim());
+  const [codeState, setCodeState] = useState({
+    phoneCountry: defaultCountry || 'IN',
+    phoneCode: match?.[1] || defaultCode || '+91',
+  });
+  const phoneNumber = match ? match[2] : value.replace(/^\+\d{1,4}\s*/, '');
+  const activeCode = match?.[1] || codeState.phoneCode;
+
+  return (
+    <PhoneInput
+      id={id}
+      value={{
+        phoneCountry: codeState.phoneCountry,
+        phoneCode: activeCode,
+        phoneNumber,
+        phone: value,
+      }}
+      error={error}
+      onChange={partial => {
+        const nextCountry = partial.phoneCountry ?? codeState.phoneCountry;
+        const nextCode = partial.phoneCode ?? activeCode;
+        const nextNumber = partial.phoneNumber !== undefined ? partial.phoneNumber : phoneNumber;
+        if (partial.phoneCountry || partial.phoneCode) {
+          setCodeState({ phoneCountry: nextCountry, phoneCode: nextCode });
+        }
+        const trimmed = nextNumber.trim();
+        onChange(trimmed ? `${nextCode} ${trimmed}` : '');
+      }}
+    />
+  );
+}
 const DRAFT_STORAGE_KEY = 'shiva-science-registration-draft-v1';
 const DRAFT_TTL_MS = 60 * 60 * 1000;
 interface StoredRegistrationDraft {
@@ -254,7 +424,7 @@ export default function RegistrationForm() {
   function seatField(key: string, value: string, onChange: (seat: string) => void) {
     const labelFor = (seat: string) => seat.toLowerCase().startsWith('sofa') ? 'Sofa' : 'Meditation Chair';
     return <Field id={key} label="Seat preference" required error={errors[key]}>
-      <select {...props(key)} className={`ds-input${value ? '' : ' is-placeholder'}`} value={value} onChange={e => onChange(e.target.value)}><option value="" disabled>Choose seat</option>{SEAT_OPTIONS.map(s => <option key={s} value={s}>{labelFor(s)}</option>)}</select>
+      <MobileSelect id={key} value={value} placeholder="Choose seat" sheetTitle="Select seat preference" options={SEAT_OPTIONS.map(s => ({ value: s, label: labelFor(s) }))} onChange={onChange} nativeProps={props(key)} />
       <small className="reg-seat-note"><strong>Meditation Chair:</strong> Back support · Front Section<br /><strong>Sofa:</strong> Back Section</small>
     </Field>;
   }
@@ -340,21 +510,21 @@ export default function RegistrationForm() {
               <div className="reg-section-heading"><h3 id="reg-personal-heading">Personal information</h3><p>First name is required. Middle and last names are optional.</p></div>
               <div className="reg-grid reg-name-grid">{(['firstName', 'middleName', 'lastName'] as const).map((key, i) => <Field key={key} id={`person.${key}`} label={['First name', 'Middle name (optional)', 'Last name (optional)'][i]} required={i === 0} error={errors[`person.${key}`]}><input {...props(`person.${key}`)} className="ds-input" value={input.person[key]} onChange={e => changePerson({ [key]: e.target.value })} autoComplete={['given-name', 'additional-name', 'family-name'][i]} maxLength={100} /></Field>)}</div>
               <div className="reg-grid reg-person-contact">
-                <Field id="person.dob" label="Date of birth" required error={errors['person.dob']}><input {...props('person.dob')} className="ds-input" type="date" value={input.person.dob} max={new Date().toISOString().slice(0, 10)} onChange={e => changeDob(e.target.value)} /></Field>
+                <Field id="person.dob" label="Date of birth" required error={errors['person.dob']}><DobInput id="person.dob" value={input.person.dob} max={new Date().toISOString().slice(0, 10)} onChange={changeDob} inputProps={props('person.dob')} /></Field>
                 <Field id="person.email" label="Email address" required error={errors['person.email']}><input {...props('person.email')} className="ds-input" type="email" value={input.person.email} onChange={e => changePerson({ email: e.target.value })} autoComplete="email" maxLength={254} /></Field>
                 <Field id="person.phoneNumber" label="Phone number" required error={errors['person.phoneNumber']}><PhoneInput id="person.phoneNumber" value={input.person} onChange={changePerson} error={errors['person.phoneNumber']} /></Field>
-                <Field id="person.gender" label="Gender" required error={errors['person.gender']}><select {...props('person.gender')} className="ds-input" value={input.person.gender} onChange={e => changePerson({ gender: e.target.value })}><option value="" disabled>Select gender</option>{GENDERS.map(v => <option key={v}>{v}</option>)}</select></Field>
-                <Field id="person.maritalStatus" label="Marital status" required error={errors['person.maritalStatus']}><select {...props('person.maritalStatus')} className="ds-input" value={input.person.maritalStatus} onChange={e => changePerson({ maritalStatus: e.target.value })}><option value="" disabled>Select marital status</option>{MARITAL_STATUSES.map(v => <option key={v}>{v}</option>)}</select></Field>
+                <Field id="person.gender" label="Gender" required error={errors['person.gender']}><MobileSelect id="person.gender" value={input.person.gender} placeholder="Select gender" sheetTitle="Select gender" options={GENDERS.map(v => ({ value: v, label: v }))} onChange={gender => changePerson({ gender })} nativeProps={props('person.gender')} /></Field>
+                <Field id="person.maritalStatus" label="Marital status" required error={errors['person.maritalStatus']}><MobileSelect id="person.maritalStatus" value={input.person.maritalStatus} placeholder="Select marital status" sheetTitle="Select marital status" options={MARITAL_STATUSES.map(v => ({ value: v, label: v }))} onChange={maritalStatus => changePerson({ maritalStatus })} nativeProps={props('person.maritalStatus')} /></Field>
               </div>
             </section>
             <section className="reg-field-section" aria-labelledby="reg-address-heading"><div className="reg-section-heading"><h3 id="reg-address-heading">Address</h3><p>Your current residential address.</p></div><div className="reg-grid">{addressFields('person', input.person, (key, value) => changePerson({ [key]: value }))}</div></section>
-            <details className="reg-optional-section" open={errors['person.emergencyPhone'] ? true : undefined}><summary>Emergency contact<span>Optional</span><ChevronRight size={16} aria-hidden="true" /></summary><div className="reg-grid"><Field id="person.emergencyName" label="Emergency contact name (optional)"><input {...props('person.emergencyName')} className="ds-input" value={input.person.emergencyName} onChange={e => changePerson({ emergencyName: e.target.value })} maxLength={200} /></Field><Field id="person.emergencyPhone" label="Emergency contact phone (optional)" error={errors['person.emergencyPhone']}><input {...props('person.emergencyPhone')} className="ds-input" type="tel" value={input.person.emergencyPhone} onChange={e => changePerson({ emergencyPhone: e.target.value })} maxLength={30} /></Field></div></details>
+            <details className="reg-optional-section" open={errors['person.emergencyPhone'] ? true : undefined}><summary>Emergency contact<span>Optional</span><ChevronRight size={16} aria-hidden="true" /></summary><div className="reg-grid"><Field id="person.emergencyName" label="Emergency contact name (optional)"><input {...props('person.emergencyName')} className="ds-input" value={input.person.emergencyName} onChange={e => changePerson({ emergencyName: e.target.value })} maxLength={200} /></Field><Field id="person.emergencyPhone" label="Emergency contact phone (optional)" error={errors['person.emergencyPhone']}><EmergencyPhoneInput id="person.emergencyPhone" value={input.person.emergencyPhone} defaultCountry={input.person.phoneCountry} defaultCode={input.person.phoneCode} onChange={emergencyPhone => changePerson({ emergencyPhone })} error={errors['person.emergencyPhone']} /></Field></div></details>
           </>}
           {step === 1 && <>
-            <Field id="reg-category" label="Programme" required><select id="reg-category" className={`ds-input${category ? '' : ' is-placeholder'}`} value={category} onChange={e => chooseCategory(e.target.value)}><option value="" disabled>Choose a programme</option>{REGISTRATION_CATEGORIES.map(c => <option key={c}>{c}</option>)}</select></Field>
+            <Field id="reg-category" label="Programme" required><MobileSelect id="reg-category" value={category} placeholder="Choose a programme" sheetTitle="Choose a programme" options={REGISTRATION_CATEGORIES.map(c => ({ value: c, label: c }))} onChange={chooseCategory} /></Field>
             {category && !volunteer && <fieldset className="reg-product-picker" id="selections"><legend>Choose products <span>Select all that apply</span></legend><div className="reg-products">{REGISTRATION_PRODUCTS.filter(p => p.category === category && !/bundle/i.test(p.name)).map(p => { const matchedEvent = findMatchingEvent(p, events); const available = isProductSelectable(p, events); const eventDate = available && matchedEvent ? formatRegistrationEventDate(matchedEvent.startDate, matchedEvent.endDate) : ''; return <label key={p.id} className={`reg-product-option${available && input.selections.some(s => s.productId === p.id) ? ' is-selected' : ''}${!available ? ' is-unavailable' : ''}`}><input type="checkbox" checked={available && input.selections.some(s => s.productId === p.id)} disabled={!available} onChange={() => toggleProduct(p.id)} /><span className="reg-product-content"><strong>{p.name}</strong><small>{available ? `${moneyInr(p.price)} / person` : 'Dates to be announced soon'}</small>{eventDate && <span className="reg-product-date"><Calendar size={12} aria-hidden="true" />{eventDate}</span>}</span></label>; })}</div></fieldset>}
             {errors.selections && <p className="reg-field-error" id="selections-error" role="alert">{errors.selections}</p>}
-            {input.selections.map(s => { const p = REGISTRATION_PRODUCTS.find(p => p.id === s.productId); if (!p || !isProductSelectable(p, events)) return null; const dates = productSessions(p).filter(d => isSessionAvailable(d)); if (dates.length <= 1 && p.havan <= 0) return null; return <section className="reg-session" key={s.productId}><span className="ds-eyebrow">{p.mode}</span><h3>{p.name}</h3>{dates.length > 1 && <Field id={`session.${p.id}`} label="Choose your session date" required error={errors[`session.${p.id}`]}><select {...props(`session.${p.id}`)} className="ds-input" value={s.sessionId} onChange={e => patch({ selections: input.selections.map(item => item.productId === p.id ? { ...item, sessionId: e.target.value } : item) })}><option value="" disabled>Select a date</option>{dates.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}</select></Field>}{p.havan > 0 && <label className="reg-check"><input type="checkbox" checked={s.havan} onChange={e => patch({ selections: input.selections.map(item => item.productId === p.id ? { ...item, havan: e.target.checked } : item) })} /><span>Add Havan - {moneyInr(p.havan)} / person</span></label>}</section>; })}
+            {input.selections.map(s => { const p = REGISTRATION_PRODUCTS.find(p => p.id === s.productId); if (!p || !isProductSelectable(p, events)) return null; const dates = productSessions(p).filter(d => isSessionAvailable(d)); if (dates.length <= 1 && p.havan <= 0) return null; return <section className="reg-session" key={s.productId}><span className="ds-eyebrow">{p.mode}</span><h3>{p.name}</h3>{dates.length > 1 && <Field id={`session.${p.id}`} label="Choose your session date" required error={errors[`session.${p.id}`]}><MobileSelect id={`session.${p.id}`} value={s.sessionId} placeholder="Select a date" sheetTitle="Choose your session date" options={dates.map(d => ({ value: d.id, label: d.label }))} onChange={sessionId => patch({ selections: input.selections.map(item => item.productId === p.id ? { ...item, sessionId } : item) })} nativeProps={props(`session.${p.id}`)} /></Field>}{p.havan > 0 && <label className="reg-check"><input type="checkbox" checked={s.havan} onChange={e => patch({ selections: input.selections.map(item => item.productId === p.id ? { ...item, havan: e.target.checked } : item) })} /><span>Add Havan - {moneyInr(p.havan)} / person</span></label>}</section>; })}
             {volunteer && <><Field id="volunteerReason" label="Why would you like to volunteer?" required error={errors.volunteerReason}><textarea {...props('volunteerReason')} className="ds-input" rows={4} value={input.volunteerReason} onChange={e => patch({ volunteerReason: e.target.value })} maxLength={4000} /></Field><fieldset className="reg-check-group"><legend>Skills you can offer (optional)</legend><div className="reg-choice-grid">{VOLUNTEER_SKILLS.map(skill => <label className="reg-check" key={skill}><input type="checkbox" checked={input.volunteerSkills.includes(skill)} onChange={() => patch({ volunteerSkills: input.volunteerSkills.includes(skill) ? input.volunteerSkills.filter(s => s !== skill) : [...input.volunteerSkills, skill] })} /><span>{skill}</span></label>)}</div></fieldset></>}
             <Field id="message" label="Anything you would like us to know? (optional)"><textarea {...props('message')} className="ds-input" rows={3} value={input.message} onChange={e => patch({ message: e.target.value })} maxLength={4000} /></Field>
           </>}
@@ -368,8 +538,8 @@ export default function RegistrationForm() {
               <Field id={`${prefix}.lastName`} label="Last name (optional)"><input id={`${prefix}.lastName`} className="ds-input" value={last} onChange={e => changeDependent(index, { firstName: first, middleName: middle, lastName: e.target.value })} maxLength={100} /></Field>
             </div>
             <div className="reg-grid">
-              <Field id={`${prefix}.dob`} label={`Date of birth (${minor ? 'under 18' : '18+'})`} required error={errors[`${prefix}.dob`]}><input {...props(`${prefix}.dob`)} className="ds-input" type="date" value={d.dob} max={new Date().toISOString().slice(0, 10)} onChange={e => changeDependent(index, { dob: e.target.value })} /></Field>
-              <Field id={`${prefix}.relationship`} label="Relationship" required error={errors[`${prefix}.relationship`]}><select {...props(`${prefix}.relationship`)} className="ds-input" value={d.relationship} onChange={e => changeDependent(index, { relationship: e.target.value })}><option value="" disabled>Choose relationship</option>{RELATIONSHIPS.map(r => <option key={r}>{r}</option>)}</select></Field>
+              <Field id={`${prefix}.dob`} label={`Date of birth (${minor ? 'under 18' : '18+'})`} required error={errors[`${prefix}.dob`]}><DobInput id={`${prefix}.dob`} value={d.dob} max={new Date().toISOString().slice(0, 10)} onChange={dob => changeDependent(index, { dob })} inputProps={props(`${prefix}.dob`)} /></Field>
+              <Field id={`${prefix}.relationship`} label="Relationship" required error={errors[`${prefix}.relationship`]}><MobileSelect id={`${prefix}.relationship`} value={d.relationship} placeholder="Choose relationship" sheetTitle="Select relationship" options={RELATIONSHIPS.map(r => ({ value: r, label: r }))} onChange={relationship => changeDependent(index, { relationship })} nativeProps={props(`${prefix}.relationship`)} /></Field>
             </div>
             <div className="reg-dependent-group">
               <label className="reg-check reg-inline-toggle"><input type="checkbox" checked={d.guardianContact} onChange={e => changeDependent(index, { guardianContact: e.target.checked })} /><span>{minor ? 'Use my email and phone as the guardian contact' : 'Use same email and phone as me'}</span></label>
@@ -480,7 +650,7 @@ export default function RegistrationForm() {
             {input.paymentChoice === 'token' && <Field id="balanceConsent" label="Balance agreement" required error={errors.balanceConsent}><label className="reg-check"><input {...props('balanceConsent')} type="checkbox" checked={input.balanceConsent} onChange={e => patch({ balanceConsent: e.target.checked })} /><span>I agree to pay the remaining {moneyInr(totals.balance)} before the programme.</span></label></Field>}
             {!totals.tokenAvailable && totals.total > 0 && <p className="reg-payment-note">A token option is not configured for these products. Full payment is available.</p>}
             {totals.total > 0 && <div className="reg-notice">This records your online payment preference. No payment is collected when you submit this form; our team will contact you to arrange payment.</div>}
-            <div className="reg-grid"><Field id="referral" label="How did you hear about us? (optional)" error={errors.referral}><select {...props('referral')} className={`ds-input${input.referral ? '' : ' is-placeholder'}`} value={input.referral} onChange={e => patch({ referral: e.target.value })}><option value="">Choose an option</option>{REFERRAL_SOURCES.map(s => <option key={s}>{s}</option>)}</select></Field><Field id="registeringFrom" label="Registering from" required error={errors.registeringFrom}><select {...props('registeringFrom')} className="ds-input" value={input.registeringFrom} onChange={e => patch({ registeringFrom: e.target.value })}><option>Within India</option><option>Outside India</option></select></Field></div>
+            <div className="reg-grid"><Field id="referral" label="How did you hear about us? (optional)" error={errors.referral}><MobileSelect id="referral" value={input.referral} placeholder="Choose an option" sheetTitle="How did you hear about us?" options={REFERRAL_SOURCES.map(s => ({ value: s, label: s }))} onChange={referral => patch({ referral })} nativeProps={props('referral')} /></Field><Field id="registeringFrom" label="Registering from" required error={errors.registeringFrom}><MobileSelect id="registeringFrom" value={input.registeringFrom} sheetTitle="Registering from" options={[{ value: 'Within India', label: 'Within India' }, { value: 'Outside India', label: 'Outside India' }]} onChange={registeringFrom => patch({ registeringFrom })} nativeProps={props('registeringFrom')} /></Field></div>
             <div className="reg-consents">
               <div className={`reg-consent-item${errors.bookingConsent ? ' has-error' : ''}`}>
                 <label className="reg-check" htmlFor="bookingConsent"><input {...props('bookingConsent')} type="checkbox" checked={input.bookingConsent} onChange={e => patch({ bookingConsent: e.target.checked })} /><span>I consent to contact about this registration by phone, SMS, WhatsApp and email. <span className="reg-req-mark" aria-hidden="true">*</span></span></label>

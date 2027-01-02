@@ -263,19 +263,25 @@ export default function Sanctuary() {
             preload
           />
         </a>
-        <div className="header-actions">
-          <nav className="top-nav" aria-label="Main Navigation">
-            <a href="#home" className="top-nav-link is-active">Home</a>
-            <a href="#meditation" className="top-nav-link">Meditation</a>
-            <a href="#healing" className="top-nav-link">Healing</a>
-            <a href="#about" className="top-nav-link">About</a>
-            <a href="/contact" className="top-nav-link">Contact</a>
-          </nav>
-          <a href="/consultation#track" className="header-track-btn">
-            <Search size={14} strokeWidth={2} aria-hidden="true" />
-            <span>Track Consultation</span>
+        <nav className="top-nav" aria-label="Main Navigation">
+          <a href="#home" className="top-nav-link is-active">Home</a>
+          <a href="#meditation" className="top-nav-link">Meditation</a>
+          <a href="#healing" className="top-nav-link">Healing</a>
+          <a href="#contact" className="top-nav-link">About</a>
+          <a href="/contact" className="top-nav-link">Contact</a>
+          <span className="top-nav-divider" aria-hidden="true" />
+          <a
+            href="/consultation#track"
+            className="header-track-btn"
+            aria-label="Track Consultation"
+            title="Track Consultation"
+          >
+            <Search size={15} strokeWidth={2} aria-hidden="true" />
           </a>
-          <a href="/consultation" className="consult-btn">Book Consultation</a>
+        </nav>
+        <div className="header-actions">
+          <a href="/registration" className="header-register-btn">Registration</a>
+          <a href="/consultation" className="consult-btn">Consultation</a>
           <button
             type="button"
             className="mobile-menu-btn"
@@ -314,10 +320,11 @@ export default function Sanctuary() {
             <a href="#home" className="mobile-nav-link is-active" onClick={() => setMobileMenuOpen(false)}>Home</a>
             <a href="#meditation" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Meditation</a>
             <a href="#healing" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Healing</a>
-            <a href="#about" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>About</a>
+            <a href="#contact" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>About</a>
             <a href="/contact" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Contact</a>
             <a href="/consultation#track" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Track Consultation</a>
-            <a href="/consultation" className="mobile-nav-consult" onClick={() => setMobileMenuOpen(false)}>Book Consultation</a>
+            <a href="/registration" className="mobile-nav-register" onClick={() => setMobileMenuOpen(false)}>Registration</a>
+            <a href="/consultation" className="mobile-nav-consult" onClick={() => setMobileMenuOpen(false)}>Consultation</a>
           </nav>
         </div>
       )}

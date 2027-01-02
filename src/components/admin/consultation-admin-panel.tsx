@@ -234,7 +234,7 @@ export default function ConsultationAdminPanel() {
             type="button"
             role="tab"
             aria-selected={subTab === 'settings'}
-            className={`ca-tab${subTab === 'settings' ? ' is-active' : ''}`}
+            className={`ca-tab ca-tab-settings${subTab === 'settings' ? ' is-active' : ''}`}
             onClick={() => setSubTab('settings')}
           >
             <Settings size={14} />
@@ -245,7 +245,7 @@ export default function ConsultationAdminPanel() {
         <div className="ca-toolbar-actions">
           <button
             type="button"
-            className="ca-btn"
+            className="ca-btn ca-refresh-btn"
             onClick={() => {
               void loadBookings();
               void loadInbox();
@@ -253,6 +253,13 @@ export default function ConsultationAdminPanel() {
             }}
           >
             <RefreshCw size={14} /> Refresh
+          </button>
+          <button
+            type="button"
+            className={`ca-btn ca-mobile-fees-btn${subTab === 'settings' ? ' is-active' : ''}`}
+            onClick={() => setSubTab('settings')}
+          >
+            <Settings size={13} /> Fees
           </button>
           <button type="button" className="ca-btn" onClick={handleExportCsv}>
             <Download size={14} /> Export CSV

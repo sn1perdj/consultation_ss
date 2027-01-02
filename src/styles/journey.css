@@ -15,6 +15,16 @@
   isolation: isolate;
 }
 
+/* Invisible top-of-section anchors for #meditation and #healing */
+.journey-anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
 /* Smoky, extreme-white luminous mist inspired by the lotus petal tips */
 .journey-aura {
   position: absolute;
