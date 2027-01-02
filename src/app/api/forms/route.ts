@@ -14,9 +14,18 @@ export async function GET(request: NextRequest) {
   if (!(await isAdminAuthenticated())) return NextResponse.json({ error: 'Admin authentication required.' }, { status: 401, headers: privateHeaders });
   const query = (request.nextUrl.searchParams.get('q') || '').trim().slice(0, 200);
   const status = request.nextUrl.searchParams.get('status') || 'all';
+  const programme = (request.nextUrl.searchParams.get('programme') || '').trim().slice(0, 120);
+  const level = (request.nextUrl.searchParams.get('level') || '').trim().slice(0, 60);
+  const rawDateStart = (request.nextUrl.searchParams.get('dateStart') || '').trim();
+  const rawDateEnd = (request.nextUrl.searchParams.get('dateEnd') || '').trim();
+  const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+  const dateStart = datePattern.test(rawDateStart) ? rawDateStart : '';
+  const dateEnd = dateStart && datePattern.test(rawDateEnd) ? rawDateEnd : '';
   const page = Math.min(100000, Math.max(1, Number(request.nextUrl.searchParams.get('page')) || 1));
   if (status !== 'all' && !REGISTRATION_STATUSES.some(s => s === status)) return NextResponse.json({ error: 'Invalid status.' }, { status: 400 });
-  try { return NextResponse.json(await listRegistrations(query, status, Math.floor(page)), { headers: privateHeaders }); }
+  if (rawDateStart && !dateStart) return NextResponse.json({ error: 'Invalid start date filter.' }, { status: 400 });
+  if (rawDateEnd && !dateEnd) return NextResponse.json({ error: 'Invalid end date filter.' }, { status: 400 });
+  try { return NextResponse.json(await listRegistrations(query, status, Math.floor(page), { programme, level, dateStart, dateEnd }), { headers: privateHeaders }); }
   catch { return NextResponse.json({ error: 'Unable to load submissions. Check the registration database and migrations.' }, { status: 503, headers: privateHeaders }); }
 }
 

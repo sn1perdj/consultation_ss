@@ -43,26 +43,145 @@ export async function saveRegistration(record: RegistrationRecord, files: Map<st
     await fs.link(temporary, path.join(directory, `${record.id}.json`));
   } finally { await fs.unlink(temporary).catch(() => {}); }
 }
-export async function listRegistrations(query: string, status: string, page: number) {
+export interface RegistrationListFilters {
+  programme?: string;
+  level?: string;
+  dateStart?: string;
+  dateEnd?: string;
+}
+
+export interface AvailableSessionDate {
+  startDate: string;
+  endDate: string;
+  category: string;
+  productId: string;
+}
+
+function matchesProductFilters(
+  products: RegistrationRecord['product'][],
+  filters: RegistrationListFilters,
+): boolean {
+  const { programme = '', level = '', dateStart = '', dateEnd = '' } = filters;
+  if (!programme && !level && !dateStart) return true;
+  return products.some(p => {
+    if (programme && p.category !== programme) return false;
+    if (level && p.id !== level) return false;
+    if (dateStart) {
+      const start = p.startDate || '';
+      const end = p.endDate || start;
+      if (!start) return false;
+      if (dateEnd) {
+        if (start !== dateStart || (p.endDate || '') !== dateEnd) return false;
+      } else {
+        if (start > dateStart || end < dateStart) return false;
+      }
+    }
+    return true;
+  });
+}
+
+export async function listRegistrations(
+  query: string,
+  status: string,
+  page: number,
+  filters: RegistrationListFilters = {},
+) {
   const size = 25, offset = (page - 1) * size;
+  const programme = (filters.programme || '').trim();
+  const level = (filters.level || '').trim();
+  const dateStart = (filters.dateStart || '').trim();
+  const dateEnd = (filters.dateEnd || '').trim();
   if (registrationStorage() === 'postgres') {
-    const filter = `($1 = '' OR concat_ws(' ', record->>'refCode', record->'input'->'person'->>'firstName', record->'input'->'person'->>'middleName', record->'input'->'person'->>'lastName', record->'input'->'person'->>'email', record->'input'->'person'->>'phone', record->'product'->>'name', record->>'products') ILIKE $2 ESCAPE '\\') AND (($3 = 'all' AND record->>'status' <> 'archived') OR ($3 <> 'all' AND record->>'status' = $3))`;
-    const args = [query, `%${query.replace(/[\\%_]/g, '\\$&')}%`, status];
-    const [count, newCount, result] = await Promise.all([
+    const productFilter = `($4 = '' AND $5 = '' AND $6 = '') OR EXISTS (
+      SELECT 1
+      FROM jsonb_array_elements(
+        CASE
+          WHEN jsonb_typeof(record->'products') = 'array' AND jsonb_array_length(record->'products') > 0
+            THEN record->'products'
+          ELSE jsonb_build_array(record->'product')
+        END
+      ) AS p
+      WHERE ($4 = '' OR p->>'category' = $4)
+        AND ($5 = '' OR p->>'id' = $5)
+        AND (
+          $6 = ''
+          OR ($7 <> '' AND p->>'startDate' = $6 AND COALESCE(p->>'endDate', '') = $7)
+          OR ($7 = '' AND COALESCE(p->>'startDate', '') <> '' AND p->>'startDate' <= $6 AND COALESCE(NULLIF(p->>'endDate', ''), p->>'startDate') >= $6)
+        )
+    )`;
+    const filter = `($1 = '' OR concat_ws(' ', record->>'refCode', record->'input'->'person'->>'firstName', record->'input'->'person'->>'middleName', record->'input'->'person'->>'lastName', record->'input'->'person'->>'email', record->'input'->'person'->>'phone', record->'product'->>'name', record->>'products') ILIKE $2 ESCAPE '\\') AND (($3 = 'all' AND record->>'status' <> 'archived') OR ($3 <> 'all' AND record->>'status' = $3)) AND (${productFilter})`;
+    const args = [query, `%${query.replace(/[\\%_]/g, '\\$&')}%`, status, programme, level, dateStart, dateEnd];
+    const [count, newCount, result, dateRows] = await Promise.all([
       getDb().query<{ count: string }>(`SELECT COUNT(*) FROM registration_forms WHERE ${filter}`, args),
       getDb().query<{ count: string }>(`SELECT COUNT(*) FROM registration_forms WHERE record->>'status' = 'new'`),
-      getDb().query<{ record: RegistrationRecord }>(`SELECT record FROM registration_forms WHERE ${filter} ORDER BY created_at DESC, id DESC LIMIT 25 OFFSET $4`, [...args, offset]),
+      getDb().query<{ record: RegistrationRecord }>(`SELECT record FROM registration_forms WHERE ${filter} ORDER BY created_at DESC, id DESC LIMIT 25 OFFSET $8`, [...args, offset]),
+      getDb().query<AvailableSessionDate>(`
+        SELECT DISTINCT
+          COALESCE(p->>'startDate', '') AS "startDate",
+          COALESCE(p->>'endDate', '') AS "endDate",
+          COALESCE(p->>'category', '') AS "category",
+          COALESCE(p->>'id', '') AS "productId"
+        FROM registration_forms,
+        jsonb_array_elements(
+          CASE
+            WHEN jsonb_typeof(record->'products') = 'array' AND jsonb_array_length(record->'products') > 0
+              THEN record->'products'
+            ELSE jsonb_build_array(record->'product')
+          END
+        ) AS p
+        WHERE COALESCE(p->>'startDate', '') <> ''
+        ORDER BY "startDate" DESC
+      `),
     ]);
-    return { submissions: result.rows.map(r => r.record), total: Number(count.rows[0].count), newCount: Number(newCount.rows[0].count), page, storage: 'postgres' };
+    return {
+      submissions: result.rows.map(r => r.record),
+      total: Number(count.rows[0].count),
+      newCount: Number(newCount.rows[0].count),
+      availableDates: dateRows.rows,
+      page,
+      storage: 'postgres',
+    };
   }
   assertLocalAllowed();
   await fs.mkdir(directory, { recursive: true });
   const names = (await fs.readdir(directory)).filter(n => n.endsWith('.json'));
   const records = await Promise.all(names.map(async n => (JSON.parse(await fs.readFile(path.join(directory, n), 'utf8')) as LocalRecord).record));
   const newCount = records.filter(r => r.status === 'new').length;
+  const dateMap = new Map<string, AvailableSessionDate>();
+  for (const r of records) {
+    for (const p of (r.products && r.products.length ? r.products : [r.product])) {
+      if (p.startDate) {
+        const key = `${p.category}|${p.id}|${p.startDate}|${p.endDate || ''}`;
+        if (!dateMap.has(key)) {
+          dateMap.set(key, {
+            startDate: p.startDate,
+            endDate: p.endDate || '',
+            category: p.category,
+            productId: p.id,
+          });
+        }
+      }
+    }
+  }
+  const availableDates = [...dateMap.values()].sort((a, b) => b.startDate.localeCompare(a.startDate));
   const q = query.toLowerCase();
-  const filtered = records.filter(r => (status === 'all' ? r.status !== 'archived' : r.status === status) && [r.refCode, r.input.person.firstName, r.input.person.middleName, r.input.person.lastName, r.input.person.email, r.input.person.phone, ...(r.products || [r.product]).map(p => p.name)].join(' ').toLowerCase().includes(q)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return { submissions: filtered.slice(offset, offset + size), total: filtered.length, newCount, page, storage: 'local' };
+  const filtered = records
+    .filter(r => {
+      const products = r.products && r.products.length ? r.products : [r.product];
+      const statusOk = status === 'all' ? r.status !== 'archived' : r.status === status;
+      const queryOk = [
+        r.refCode,
+        r.input.person.firstName,
+        r.input.person.middleName,
+        r.input.person.lastName,
+        r.input.person.email,
+        r.input.person.phone,
+        ...products.map(p => p.name),
+      ].join(' ').toLowerCase().includes(q);
+      return statusOk && queryOk && matchesProductFilters(products, { programme, level, dateStart, dateEnd });
+    })
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return { submissions: filtered.slice(offset, offset + size), total: filtered.length, newCount, availableDates, page, storage: 'local' };
 }
 // Serialize local admin updates so two requests cannot overwrite the same file concurrently.
 let localUpdate: Promise<unknown> = Promise.resolve();

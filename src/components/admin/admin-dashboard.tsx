@@ -1296,7 +1296,13 @@ export default function AdminDashboard() {
         </header>
 
         <main className="admin-container">
-          {activeSection === 'registrations' && <FormAdminPanel refreshVersion={formRefreshVersion} onNewCountChange={setFormNewCount} />}
+          {activeSection === 'registrations' && (
+            <FormAdminPanel
+              refreshVersion={formRefreshVersion}
+              onNewCountChange={setFormNewCount}
+              events={events.filter(e => e.status === 'published' || e.status === 'completed')}
+            />
+          )}
           {/* ENQUIRIES SECTION */}
           {activeSection === 'enquiries' && (
             <div className="enquiry-workspace">
