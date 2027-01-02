@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { isAdminAuthenticated } from '@/lib/admin-auth';
 import { hasInPersonProgramme, normalizeRegistration, parseRegistration, productSessions, registrationSelections, selectedProducts, REGISTRATION_STATUSES, registrationTotals, validateRegistration, type RegistrationDocument, type RegistrationRecord } from '@/lib/registration';
 import { getRegistration, listRegistrations, saveRegistration, validRegistrationId } from '@/lib/registration-store';
+import { syncRegistrationToZohoLead } from '@/lib/zoho-crm';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -89,7 +90,13 @@ export async function POST(request: Request) {
     const existing = await getRegistration(id);
     if (existing && existing.submissionAccessHash !== submissionAccessHash) return NextResponse.json({ error: 'This submission key is already in use. Reload the form.' }, { status: 409 });
     if (existing && !isDeepStrictEqual(existing.input, record.input)) return NextResponse.json({ error: 'This application was already saved with different details. Please reload to begin a new registration.' }, { status: 409 });
-    if (!existing) await saveRegistration(record, files);
+    if (!existing) {
+      await saveRegistration(record, files);
+      const zoho = await syncRegistrationToZohoLead(record);
+      if (!zoho.ok && !zoho.skipped) {
+        console.error(`[Zoho CRM] Failed to sync ${record.refCode}: ${zoho.error}`);
+      }
+    }
     return NextResponse.json({ id, refCode: record.refCode, totals: existing?.totals || totals }, { status: existing ? 200 : 201, headers: privateHeaders });
   } catch (error) {
     // Another request with the same key may have completed concurrently.
